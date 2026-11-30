@@ -272,4 +272,11 @@ struct ActivityTests {
     #expect(GoalProgress(count: 7, target: 5).count == 7)
     #expect(GoalProgress(count: 0, target: 0).fraction == 0)
   }
+
+  @Test func pullRequestAgeMovesWithTheClock() {
+    let merged = pull("work", "2026-11-30T08:28:55Z")
+    let locale = Locale(identifier: "en_GB")
+    #expect(merged.age(at: date("2026-11-30T08:40:55Z"), locale: locale) == "12 min ago")
+    #expect(merged.age(at: date("2026-11-30T09:25:55Z"), locale: locale) == "57 min ago")
+  }
 }

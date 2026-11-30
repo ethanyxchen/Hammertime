@@ -152,7 +152,7 @@ private struct MenuBarView: View {
           Link(destination: pull.url) {
             Text(pull.title.count > 44 ? "\(pull.title.prefix(43))…" : pull.title)
             Text(
-              "\(pull.repository.name) #\(String(pull.number)) · \(pull.mergedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))"
+              "\(pull.repository.name) #\(String(pull.number)) · \(pull.age(at: model.now))"
             )
           }
         }

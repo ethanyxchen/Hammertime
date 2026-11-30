@@ -71,6 +71,12 @@ public struct MergedPullRequest: Codable, Sendable, Hashable, Identifiable {
   }
 
   public var changedLines: Int { additions + deletions }
+
+  public func age(at now: Date, locale: Locale = .autoupdatingCurrent) -> String {
+    Date.AnchoredRelativeFormatStyle(
+      anchor: mergedAt, presentation: .named, unitsStyle: .abbreviated, locale: locale
+    ).format(now)
+  }
 }
 
 public struct GitHubSnapshot: Codable, Sendable {
