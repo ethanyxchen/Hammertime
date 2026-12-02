@@ -109,6 +109,50 @@ struct GitHubClientTests {
     #expect(pulls.allSatisfy { $0.repository.ownerKind == .organization })
   }
 
+  @Test func listsRecentMergesUntilPullRequestsWereLastUpdatedBeforeTheStart() async throws {
+    let cursors = LockedValues<String?>()
+    let client = client { request in
+      let body = try requestBody(request)
+      #expect(!(body["query"] as! String).contains("search("))
+      let after = (body["variables"] as? [String: Any])?["after"] as? String
+      cursors.append(after)
+      return after == nil
+        ? listResponse(
+          nodes: [
+            pullJSON("fresh", updatedAt: "2026-09-30T11:30:00Z"),
+            pullJSON("old", mergedAt: "2026-09-01T10:00:00Z", updatedAt: "2026-09-30T11:00:00Z"),
+          ], next: "page-2")
+        : listResponse(
+          nodes: [
+            pullJSON("recent", updatedAt: "2026-09-30T10:00:00Z"),
+            pullJSON("past", mergedAt: "2026-09-30T08:00:00Z", updatedAt: "2026-09-30T08:00:00Z"),
+          ], next: "page-3")
+    }
+    let pulls = try await client.recentlyMergedPullRequests(
+      since: fixedNow.addingTimeInterval(-3 * 3600))
+    #expect(pulls.map(\.id) == ["fresh", "recent"])
+    #expect(cursors.values == [nil, "page-2"])
+  }
+
+  @Test func listsRecentMergesAroundThoseHiddenBySingleSignOn() async throws {
+    let client = client { _ in
+      listResponse(
+        nodes: ["null", pullJSON("p1", updatedAt: "2026-09-30T10:00:00Z")],
+        errors: #"[{"message":"Protected by SAML","extensions":{"saml_failure":true}}]"#)
+    }
+    let pulls = try await client.recentlyMergedPullRequests(since: .distantPast)
+    #expect(pulls.map(\.id) == ["p1"])
+  }
+
+  @Test func rejectsPartialRecentMerges() async {
+    let client = client { _ in
+      listResponse(nodes: ["null"], errors: #"[{"message":"Something went wrong"}]"#)
+    }
+    await #expect(throws: GitHubError.self) {
+      try await client.recentlyMergedPullRequests(since: .distantPast)
+    }
+  }
+
   @Test func searchesHistoryInParallelWindowsAndSplitsCrowdedOnes() async throws {
     let searches = LockedValues<String>()
     let client = client { request in
@@ -191,8 +235,21 @@ private func repositoryJSON(_ id: String) -> String {
   "{\"id\":\"\(id)\",\"nameWithOwner\":\"acme/\(id)\",\"isPrivate\":false,\"ownerKind\":{\"__typename\":\"Organization\"}}"
 }
 
-private func pullJSON(_ id: String) -> String {
-  "{\"id\":\"\(id)\",\"title\":\"Improve search\",\"number\":42,\"url\":\"https://github.com/acme/r1/pull/42\",\"mergedAt\":\"2026-09-30T10:00:00Z\",\"additions\":186,\"deletions\":42,\"repository\":\(repositoryJSON("r1"))}"
+private func pullJSON(
+  _ id: String, mergedAt: String = "2026-09-30T10:00:00Z",
+  updatedAt: String = "2026-09-30T10:00:00Z"
+) -> String {
+  "{\"id\":\"\(id)\",\"title\":\"Improve search\",\"number\":42,\"url\":\"https://github.com/acme/r1/pull/42\",\"mergedAt\":\"\(mergedAt)\",\"updatedAt\":\"\(updatedAt)\",\"additions\":186,\"deletions\":42,\"repository\":\(repositoryJSON("r1"))}"
+}
+
+private func listResponse(nodes: [String], next: String? = nil, errors: String = "[]")
+  -> StubResponse
+{
+  let cursor = next.map { "\"\($0)\"" } ?? "null"
+  return StubResponse(
+    body:
+      "{\"data\":{\"viewer\":{\"pullRequests\":{\"nodes\":[\(nodes.joined(separator: ","))],\"pageInfo\":{\"hasNextPage\":\(next != nil),\"endCursor\":\(cursor)}}}},\"errors\":\(errors)}"
+  )
 }
 
 private func searchResponse(count: Int, nodes: [String], next: String? = nil) -> StubResponse {

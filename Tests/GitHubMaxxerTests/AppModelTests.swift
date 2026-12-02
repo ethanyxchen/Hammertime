@@ -1054,7 +1054,7 @@ private class SingleSignOnProtocol: URLProtocol, @unchecked Sendable {
       default:
         (
           200, nil,
-          #"{"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}"#
+          #"{"data":{"viewer":{"pullRequests":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}"#
         )
       }
     client?.urlProtocol(
@@ -1109,6 +1109,9 @@ private final class MergedProtocol: URLProtocol, @unchecked Sendable {
   override func startLoading() {
     let mergedAt = ISO8601DateFormatter().string(from: .now.addingTimeInterval(-60))
     let token = request.value(forHTTPHeaderField: "Authorization")?.split(separator: " ").last ?? ""
+    let page = """
+      "nodes":[{"updatedAt":"\(mergedAt)","id":"fresh-\(token)","title":"Slam","number":1,"url":"https://github.com/alexmorgan/app/pull/1","mergedAt":"\(mergedAt)","additions":\(token.hasPrefix("huge") ? 100_000 : 5),"deletions":1,"repository":{"id":"r1","nameWithOwner":"alexmorgan/app","isPrivate":false,"ownerKind":{"__typename":"User"}}}],"pageInfo":{"hasNextPage":false,"endCursor":null}
+      """
     let body =
       switch request.url!.path() {
       case "/repos/alexmorgan/app/git/trees/HEAD":
@@ -1120,9 +1123,9 @@ private final class MergedProtocol: URLProtocol, @unchecked Sendable {
       case "/alexmorgan/app/AppIcon.icns": Self.icon
       default:
         Data(
-          ((try? requestBody(request)["query"] as? String)?.contains("search(query") == true
+          ((try? requestBody(request)["query"] as? String)?.contains("repositories(first") == false
             ? """
-            {"data":{"search":{"issueCount":1,"nodes":[{"id":"fresh-\(token)","title":"Slam","number":1,"url":"https://github.com/alexmorgan/app/pull/1","mergedAt":"\(mergedAt)","additions":\(token.hasPrefix("huge") ? 100_000 : 5),"deletions":1,"repository":{"id":"r1","nameWithOwner":"alexmorgan/app","isPrivate":false,"ownerKind":{"__typename":"User"}}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+            {"data":{"search":{"issueCount":1,\(page)},"viewer":{"pullRequests":{\(page)}}}}
             """
             : """
             {"data":{"viewer":{"repositories":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}

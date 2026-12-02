@@ -39,6 +39,40 @@ public struct GitHubClient: Sendable {
     return result
   }
 
+  public func recentlyMergedPullRequests(since start: Date) async throws -> [MergedPullRequest] {
+    var cursor: String?
+    var result: [MergedPullRequest] = []
+    repeat {
+      let response: PullRequestsResponse = try await query(
+        """
+        query($after: String) {
+          viewer {
+            pullRequests(first: 25, after: $after, states: MERGED, orderBy: {field: UPDATED_AT, direction: DESC}) {
+              nodes {
+                updatedAt
+                \(Self.pullRequestFields)
+              }
+              pageInfo { hasNextPage endCursor }
+            }
+          }
+        }
+        """,
+        variables: PageVariables(after: cursor), skippingSingleSignOn: true
+      )
+      let page = response.viewer.pullRequests
+      let updated = page.nodes.compactMap(\.self)
+      result += updated.map(\.pullRequest).filter { $0.mergedAt >= start }
+      if let oldest = updated.last, oldest.updatedAt < start { break }
+      cursor = try page.pageInfo.nextCursor(previous: cursor)
+    } while cursor != nil
+    return result
+  }
+
+  private static let pullRequestFields = """
+    id title number url mergedAt additions deletions
+    repository { id nameWithOwner isPrivate ownerKind: owner { __typename } }
+    """
+
   public func mergedPullRequests(from start: Date, through end: Date) async throws
     -> [MergedPullRequest]
   {
@@ -75,8 +109,7 @@ public struct GitHubClient: Sendable {
             issueCount
             nodes {
               ... on PullRequest {
-                id title number url mergedAt additions deletions
-                repository { id nameWithOwner isPrivate ownerKind: owner { __typename } }
+                \(Self.pullRequestFields)
               }
             }
             pageInfo { hasNextPage endCursor }
@@ -184,13 +217,15 @@ public struct GitHubClient: Sendable {
   }
 
   private func query<Response: Decodable & Sendable, Variables: Encodable & Sendable>(
-    _ query: String, variables: Variables
+    _ query: String, variables: Variables, skippingSingleSignOn: Bool = false
   ) async throws -> Response {
     let (data, _) = try await send(
       "graphql", method: "POST",
       body: JSONEncoder().encode(GraphQLRequest(query: query, variables: variables)))
     let failures = try Self.decoder.decode(GraphQLFailures.self, from: data)
-    if let error = failures.errors?.first {
+    if let error = failures.errors?.first(where: {
+      !(skippingSingleSignOn && $0.isSingleSignOn)
+    }) {
       throw GitHubError.graphQL(error.message)
     }
     let envelope = try Self.decoder.decode(GraphQLResponse<Response>.self, from: data)
@@ -290,7 +325,15 @@ private struct GraphQLResponse<Response: Decodable>: Decodable {
 }
 private struct GraphQLFailures: Decodable {
   let errors: [Failure]?
-  struct Failure: Decodable { let message: String }
+  struct Failure: Decodable {
+    let message: String
+    let extensions: Extensions?
+    var isSingleSignOn: Bool { extensions?.samlFailure == true }
+  }
+  struct Extensions: Decodable {
+    let samlFailure: Bool?
+    enum CodingKeys: String, CodingKey { case samlFailure = "saml_failure" }
+  }
 }
 private struct PageInfo: Decodable, Sendable {
   let hasNextPage: Bool
@@ -311,6 +354,21 @@ private struct OrganizationResponse: Decodable { let login: String }
 private struct RepositoriesResponse: Decodable, Sendable {
   let viewer: Viewer
   struct Viewer: Decodable, Sendable { let repositories: Page<Repository> }
+}
+private struct PullRequestsResponse: Decodable, Sendable {
+  let viewer: Viewer
+  struct Viewer: Decodable, Sendable { let pullRequests: Page<UpdatedPullRequest?> }
+}
+private struct UpdatedPullRequest: Decodable, Sendable {
+  let updatedAt: Date
+  let pullRequest: MergedPullRequest
+
+  init(from decoder: Decoder) throws {
+    updatedAt = try decoder.container(keyedBy: CodingKeys.self).decode(
+      Date.self, forKey: .updatedAt)
+    pullRequest = try MergedPullRequest(from: decoder)
+  }
+  private enum CodingKeys: CodingKey { case updatedAt }
 }
 private struct SearchResponse: Decodable, Sendable {
   let search: Search
