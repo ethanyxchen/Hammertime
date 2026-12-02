@@ -640,10 +640,7 @@ final class AppModel {
     let results = await fetch { client, account in
       let interval = account.snapshot.refreshInterval(endingAt: started)
       async let hidden = Self.hiddenOrganizations(from: client, known: organizations)
-      let pulls =
-        account.snapshot.hasFetched
-        ? try await client.recentlyMergedPullRequests(since: interval.start)
-        : try await client.mergedPullRequests(from: interval.start, through: interval.end)
+      let pulls = try await client.mergedPullRequests(from: interval.start, through: interval.end)
       let known = Set(account.snapshot.pullRequests.map(\.id))
       let arrived = pulls.filter { !known.contains($0.id) }.map(\.repository)
       let icons = await Self.icons(of: arrived, from: client)
