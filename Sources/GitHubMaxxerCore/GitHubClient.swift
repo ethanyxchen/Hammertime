@@ -69,7 +69,7 @@ public struct GitHubClient: Sendable {
       """
       query {
         viewer {
-          pullRequests(first: 100, states: MERGED, orderBy: {field: UPDATED_AT, direction: DESC}) {
+          pullRequests(first: 25, states: MERGED, orderBy: {field: UPDATED_AT, direction: DESC}) {
             nodes { \(Self.pullRequestFields) }
           }
         }
@@ -221,7 +221,9 @@ public struct GitHubClient: Sendable {
       throw GitHubError.graphQL(error.message)
     }
     let envelope = try Self.decoder.decode(GraphQLResponse<Response>.self, from: data)
-    guard let result = envelope.data else { throw GitHubError.invalidResponse }
+    guard let result = envelope.data else {
+      throw failures.errors?.first.map { GitHubError.graphQL($0.message) } ?? .invalidResponse
+    }
     return result
   }
 

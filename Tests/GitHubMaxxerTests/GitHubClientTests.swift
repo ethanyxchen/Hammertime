@@ -8,8 +8,10 @@ struct GitHubClientTests {
   private func client(_ handler: @escaping @Sendable (URLRequest) throws -> StubResponse)
     -> GitHubClient
   {
-    StubProtocol.handler.set(handler)
     let configuration = URLSessionConfiguration.ephemeral
+    configuration.httpAdditionalHeaders = [
+      StubHandlers.header: StubProtocol.handlers.add(handler)
+    ]
     configuration.protocolClasses = [StubProtocol.self]
     return GitHubClient(token: "test-token", session: URLSession(configuration: configuration))
   }
@@ -151,6 +153,34 @@ struct GitHubClientTests {
       try await client.mergedPullRequests(
         from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
     }
+  }
+
+  @Test func rejectsForbiddenSearches() async {
+    let client = client { request in
+      isSearch(try requestBody(request))
+        ? StubResponse(
+          body:
+            #"{"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}},"errors":[{"message":"Forbidden","type":"FORBIDDEN"}]}"#
+        )
+        : recentResponse(nodes: [])
+    }
+    await #expect(throws: GitHubError.self) {
+      try await client.mergedPullRequests(
+        from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    }
+  }
+
+  @Test func explainsForbiddenRecentMergesWithoutData() async {
+    let client = client { request in
+      isSearch(try requestBody(request))
+        ? searchResponse(count: 0, nodes: [])
+        : StubResponse(
+          body: #"{"data":null,"errors":[{"message":"Access denied","type":"FORBIDDEN"}]}"#)
+    }
+    await #expect {
+      try await client.mergedPullRequests(
+        from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    } throws: { $0.localizedDescription == "GitHub: Access denied" }
   }
 
   @Test func searchesHistoryInParallelWindowsAndSplitsCrowdedOnes() async throws {
@@ -300,24 +330,29 @@ final class LockedValues<Value: Sendable>: @unchecked Sendable {
   }
 }
 
-private final class StubHandler: @unchecked Sendable {
+private final class StubHandlers: @unchecked Sendable {
+  static let header = "X-Stub-Handler"
   private let lock = NSLock()
-  private var handler: (@Sendable (URLRequest) throws -> StubResponse)?
-  func set(_ handler: @escaping @Sendable (URLRequest) throws -> StubResponse) {
-    lock.withLock { self.handler = handler }
+  private var handlers: [String: @Sendable (URLRequest) throws -> StubResponse] = [:]
+  func add(_ handler: @escaping @Sendable (URLRequest) throws -> StubResponse) -> String {
+    let id = UUID().uuidString
+    lock.withLock { handlers[id] = handler }
+    return id
   }
   func call(_ request: URLRequest) throws -> StubResponse {
-    try lock.withLock { try handler!(request) }
+    try lock.withLock {
+      try handlers[request.value(forHTTPHeaderField: Self.header)!]!(request)
+    }
   }
 }
 
 private final class StubProtocol: URLProtocol, @unchecked Sendable {
-  static let handler = StubHandler()
+  static let handlers = StubHandlers()
   override class func canInit(with request: URLRequest) -> Bool { true }
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
   override func startLoading() {
     do {
-      let response = try Self.handler.call(request)
+      let response = try Self.handlers.call(request)
       client?.urlProtocol(
         self,
         didReceive: HTTPURLResponse(
