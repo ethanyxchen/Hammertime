@@ -45,17 +45,45 @@ public struct GitHubClient: Sendable {
     let first = floor(start.timeIntervalSince1970)
     let last = floor(end.timeIntervalSince1970)
     return try await withThrowingTaskGroup { group in
+      group.addTask {
+        try await recentlyMergedPullRequests().filter {
+          (first...last).contains($0.mergedAt.timeIntervalSince1970)
+        }
+      }
       for lower in stride(from: first, through: last, by: Self.searchWindow) {
         group.addTask {
           try await mergedPullRequests(
             from: lower, through: min(lower + Self.searchWindow - 1, last))
         }
       }
-      var result: [MergedPullRequest] = []
-      for try await pulls in group { result += pulls }
-      return result
+      var result: [String: MergedPullRequest] = [:]
+      for try await pulls in group {
+        for pull in pulls { result[pull.id] = pull }
+      }
+      return Array(result.values)
     }
   }
+
+  private func recentlyMergedPullRequests() async throws -> [MergedPullRequest] {
+    let response: RecentResponse = try await query(
+      """
+      query {
+        viewer {
+          pullRequests(first: 25, states: MERGED, orderBy: {field: UPDATED_AT, direction: DESC}) {
+            nodes { \(Self.pullRequestFields) }
+          }
+        }
+      }
+      """,
+      variables: EmptyVariables(), skippingForbidden: true
+    )
+    return response.viewer.pullRequests.nodes.compactMap(\.self)
+  }
+
+  private static let pullRequestFields = """
+    id title number url mergedAt additions deletions
+    repository { id nameWithOwner isPrivate ownerKind: owner { __typename } }
+    """
 
   private static let searchWindow: TimeInterval = 2 * 24 * 60 * 60
 
@@ -75,8 +103,7 @@ public struct GitHubClient: Sendable {
             issueCount
             nodes {
               ... on PullRequest {
-                id title number url mergedAt additions deletions
-                repository { id nameWithOwner isPrivate ownerKind: owner { __typename } }
+                \(Self.pullRequestFields)
               }
             }
             pageInfo { hasNextPage endCursor }
@@ -184,17 +211,19 @@ public struct GitHubClient: Sendable {
   }
 
   private func query<Response: Decodable & Sendable, Variables: Encodable & Sendable>(
-    _ query: String, variables: Variables
+    _ query: String, variables: Variables, skippingForbidden: Bool = false
   ) async throws -> Response {
     let (data, _) = try await send(
       "graphql", method: "POST",
       body: JSONEncoder().encode(GraphQLRequest(query: query, variables: variables)))
     let failures = try Self.decoder.decode(GraphQLFailures.self, from: data)
-    if let error = failures.errors?.first {
+    if let error = failures.errors?.first(where: { !(skippingForbidden && $0.isForbidden) }) {
       throw GitHubError.graphQL(error.message)
     }
     let envelope = try Self.decoder.decode(GraphQLResponse<Response>.self, from: data)
-    guard let result = envelope.data else { throw GitHubError.invalidResponse }
+    guard let result = envelope.data else {
+      throw failures.errors?.first.map { GitHubError.graphQL($0.message) } ?? .invalidResponse
+    }
     return result
   }
 
@@ -290,7 +319,11 @@ private struct GraphQLResponse<Response: Decodable>: Decodable {
 }
 private struct GraphQLFailures: Decodable {
   let errors: [Failure]?
-  struct Failure: Decodable { let message: String }
+  struct Failure: Decodable {
+    let message: String
+    let type: String?
+    var isForbidden: Bool { type == "FORBIDDEN" }
+  }
 }
 private struct PageInfo: Decodable, Sendable {
   let hasNextPage: Bool
@@ -311,6 +344,11 @@ private struct OrganizationResponse: Decodable { let login: String }
 private struct RepositoriesResponse: Decodable, Sendable {
   let viewer: Viewer
   struct Viewer: Decodable, Sendable { let repositories: Page<Repository> }
+}
+private struct RecentResponse: Decodable, Sendable {
+  let viewer: Viewer
+  struct Viewer: Decodable, Sendable { let pullRequests: PullRequests }
+  struct PullRequests: Decodable, Sendable { let nodes: [MergedPullRequest?] }
 }
 private struct SearchResponse: Decodable, Sendable {
   let search: Search

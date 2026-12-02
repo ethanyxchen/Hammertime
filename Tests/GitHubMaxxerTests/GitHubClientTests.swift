@@ -8,8 +8,10 @@ struct GitHubClientTests {
   private func client(_ handler: @escaping @Sendable (URLRequest) throws -> StubResponse)
     -> GitHubClient
   {
-    StubProtocol.handler.set(handler)
     let configuration = URLSessionConfiguration.ephemeral
+    configuration.httpAdditionalHeaders = [
+      StubHandlers.header: StubProtocol.handlers.add(handler)
+    ]
     configuration.protocolClasses = [StubProtocol.self]
     return GitHubClient(token: "test-token", session: URLSession(configuration: configuration))
   }
@@ -95,6 +97,7 @@ struct GitHubClientTests {
   @Test func paginatesMergedPullRequestsOfTheSignedInAccount() async throws {
     let client = client { request in
       let body = try requestBody(request)
+      guard isSearch(body) else { return recentResponse(nodes: []) }
       let variables = body["variables"] as! [String: Any]
       #expect((variables["query"] as! String).contains("author:@me"))
       let after = variables["after"] as? String
@@ -104,15 +107,88 @@ struct GitHubClientTests {
     }
     let pulls = try await client.mergedPullRequests(
       from: fixedNow.addingTimeInterval(-3600), through: fixedNow)
-    #expect(pulls.map(\.id) == ["p1", "p2"])
+    #expect(pulls.map(\.id).sorted() == ["p1", "p2"])
     #expect(pulls.allSatisfy { $0.additions == 186 && $0.deletions == 42 })
     #expect(pulls.allSatisfy { $0.repository.ownerKind == .organization })
+  }
+
+  @Test func addsRecentMergesTheSearchHasNotCaughtUpWith() async throws {
+    let client = client { request in
+      let body = try requestBody(request)
+      guard !isSearch(body) else {
+        return searchResponse(count: 2, nodes: [pullJSON("both"), pullJSON("searched")])
+      }
+      #expect((body["query"] as! String).contains("field: UPDATED_AT, direction: DESC"))
+      return recentResponse(nodes: [
+        pullJSON("both"), pullJSON("fresh"),
+        pullJSON("before", mergedAt: "2026-09-30T08:59:59Z"),
+        pullJSON("after", mergedAt: "2026-09-30T12:00:01Z"),
+      ])
+    }
+    let pulls = try await client.mergedPullRequests(
+      from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    #expect(pulls.map(\.id).sorted() == ["both", "fresh", "searched"])
+  }
+
+  @Test func skipsRecentMergesHiddenByTheirOrganization() async throws {
+    let client = client { request in
+      isSearch(try requestBody(request))
+        ? searchResponse(count: 0, nodes: [])
+        : recentResponse(
+          nodes: ["null", pullJSON("p1")],
+          errors: #"[{"message":"Protected by SAML","type":"FORBIDDEN"}]"#)
+    }
+    let pulls = try await client.mergedPullRequests(
+      from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    #expect(pulls.map(\.id) == ["p1"])
+  }
+
+  @Test func rejectsPartialRecentMerges() async {
+    let client = client { request in
+      isSearch(try requestBody(request))
+        ? searchResponse(count: 0, nodes: [])
+        : recentResponse(nodes: ["null"], errors: #"[{"message":"Something went wrong"}]"#)
+    }
+    await #expect(throws: GitHubError.self) {
+      try await client.mergedPullRequests(
+        from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    }
+  }
+
+  @Test func rejectsForbiddenSearches() async {
+    let client = client { request in
+      isSearch(try requestBody(request))
+        ? StubResponse(
+          body:
+            #"{"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}},"errors":[{"message":"Forbidden","type":"FORBIDDEN"}]}"#
+        )
+        : recentResponse(nodes: [])
+    }
+    await #expect(throws: GitHubError.self) {
+      try await client.mergedPullRequests(
+        from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    }
+  }
+
+  @Test func explainsForbiddenRecentMergesWithoutData() async {
+    let client = client { request in
+      isSearch(try requestBody(request))
+        ? searchResponse(count: 0, nodes: [])
+        : StubResponse(
+          body: #"{"data":null,"errors":[{"message":"Access denied","type":"FORBIDDEN"}]}"#)
+    }
+    await #expect {
+      try await client.mergedPullRequests(
+        from: fixedNow.addingTimeInterval(-3 * 3600), through: fixedNow)
+    } throws: { $0.localizedDescription == "GitHub: Access denied" }
   }
 
   @Test func searchesHistoryInParallelWindowsAndSplitsCrowdedOnes() async throws {
     let searches = LockedValues<String>()
     let client = client { request in
-      let search = (try requestBody(request)["variables"] as! [String: Any])["query"] as! String
+      let body = try requestBody(request)
+      guard isSearch(body) else { return recentResponse(nodes: []) }
+      let search = (body["variables"] as! [String: Any])["query"] as! String
       let index = searches.append(search)
       return index == 0
         ? searchResponse(count: 1_001, nodes: [])
@@ -191,8 +267,19 @@ private func repositoryJSON(_ id: String) -> String {
   "{\"id\":\"\(id)\",\"nameWithOwner\":\"acme/\(id)\",\"isPrivate\":false,\"ownerKind\":{\"__typename\":\"Organization\"}}"
 }
 
-private func pullJSON(_ id: String) -> String {
-  "{\"id\":\"\(id)\",\"title\":\"Improve search\",\"number\":42,\"url\":\"https://github.com/acme/r1/pull/42\",\"mergedAt\":\"2026-09-30T10:00:00Z\",\"additions\":186,\"deletions\":42,\"repository\":\(repositoryJSON("r1"))}"
+private func isSearch(_ body: [String: Any]) -> Bool {
+  (body["query"] as! String).contains("search(query")
+}
+
+private func recentResponse(nodes: [String], errors: String = "[]") -> StubResponse {
+  StubResponse(
+    body:
+      "{\"data\":{\"viewer\":{\"pullRequests\":{\"nodes\":[\(nodes.joined(separator: ","))]}}},\"errors\":\(errors)}"
+  )
+}
+
+private func pullJSON(_ id: String, mergedAt: String = "2026-09-30T10:00:00Z") -> String {
+  "{\"id\":\"\(id)\",\"title\":\"Improve search\",\"number\":42,\"url\":\"https://github.com/acme/r1/pull/42\",\"mergedAt\":\"\(mergedAt)\",\"additions\":186,\"deletions\":42,\"repository\":\(repositoryJSON("r1"))}"
 }
 
 private func searchResponse(count: Int, nodes: [String], next: String? = nil) -> StubResponse {
@@ -243,24 +330,29 @@ final class LockedValues<Value: Sendable>: @unchecked Sendable {
   }
 }
 
-private final class StubHandler: @unchecked Sendable {
+private final class StubHandlers: @unchecked Sendable {
+  static let header = "X-Stub-Handler"
   private let lock = NSLock()
-  private var handler: (@Sendable (URLRequest) throws -> StubResponse)?
-  func set(_ handler: @escaping @Sendable (URLRequest) throws -> StubResponse) {
-    lock.withLock { self.handler = handler }
+  private var handlers: [String: @Sendable (URLRequest) throws -> StubResponse] = [:]
+  func add(_ handler: @escaping @Sendable (URLRequest) throws -> StubResponse) -> String {
+    let id = UUID().uuidString
+    lock.withLock { handlers[id] = handler }
+    return id
   }
   func call(_ request: URLRequest) throws -> StubResponse {
-    try lock.withLock { try handler!(request) }
+    try lock.withLock {
+      try handlers[request.value(forHTTPHeaderField: Self.header)!]!(request)
+    }
   }
 }
 
 private final class StubProtocol: URLProtocol, @unchecked Sendable {
-  static let handler = StubHandler()
+  static let handlers = StubHandlers()
   override class func canInit(with request: URLRequest) -> Bool { true }
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
   override func startLoading() {
     do {
-      let response = try Self.handler.call(request)
+      let response = try Self.handlers.call(request)
       client?.urlProtocol(
         self,
         didReceive: HTTPURLResponse(

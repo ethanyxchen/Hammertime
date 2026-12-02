@@ -982,9 +982,9 @@ private final class SignedInProtocol: URLProtocol, @unchecked Sendable {
         body = """
           {"data":{"viewer":{"repositories":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}
           """
-      } else if query.contains("search(query") {
+      } else if query.contains("search(query") || query.contains("pullRequests(first") {
         body = """
-          {"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+          {"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}},"viewer":{"pullRequests":{"nodes":[]}}}}
           """
       } else {
         body = """
@@ -1054,7 +1054,7 @@ private class SingleSignOnProtocol: URLProtocol, @unchecked Sendable {
       default:
         (
           200, nil,
-          #"{"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}"#
+          #"{"data":{"search":{"issueCount":0,"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}},"viewer":{"pullRequests":{"nodes":[]}}}}"#
         )
       }
     client?.urlProtocol(
@@ -1120,9 +1120,9 @@ private final class MergedProtocol: URLProtocol, @unchecked Sendable {
       case "/alexmorgan/app/AppIcon.icns": Self.icon
       default:
         Data(
-          ((try? requestBody(request)["query"] as? String)?.contains("search(query") == true
+          ((try? requestBody(request)["query"] as? String)?.contains("repositories(first") == false
             ? """
-            {"data":{"search":{"issueCount":1,"nodes":[{"id":"fresh-\(token)","title":"Slam","number":1,"url":"https://github.com/alexmorgan/app/pull/1","mergedAt":"\(mergedAt)","additions":\(token.hasPrefix("huge") ? 100_000 : 5),"deletions":1,"repository":{"id":"r1","nameWithOwner":"alexmorgan/app","isPrivate":false,"ownerKind":{"__typename":"User"}}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+            {"data":{"search":{"issueCount":1,"nodes":[{"id":"fresh-\(token)","title":"Slam","number":1,"url":"https://github.com/alexmorgan/app/pull/1","mergedAt":"\(mergedAt)","additions":\(token.hasPrefix("huge") ? 100_000 : 5),"deletions":1,"repository":{"id":"r1","nameWithOwner":"alexmorgan/app","isPrivate":false,"ownerKind":{"__typename":"User"}}}],"pageInfo":{"hasNextPage":false,"endCursor":null}},"viewer":{"pullRequests":{"nodes":[]}}}}
             """
             : """
             {"data":{"viewer":{"repositories":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}
