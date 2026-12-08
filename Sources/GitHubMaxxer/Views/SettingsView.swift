@@ -235,7 +235,9 @@ private struct SettingsView: View {
       .disabled(model.isPreview)
       SettingsToggle(
         "Show in Dock",
-        isOn: Binding(get: { showsDockIcon }, set: { DockIcon.show($0) }))
+        isOn: Binding(get: { showsDockIcon }, set: { DockIcon.show($0) })
+      )
+      .disabled(model.isPreview)
       SettingsToggle(
         "Sync settings with GitHub",
         isOn: Binding(get: { model.syncsSettings }, set: { model.setSyncsSettings($0) })

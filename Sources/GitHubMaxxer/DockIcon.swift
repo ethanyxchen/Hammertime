@@ -9,6 +9,7 @@ enum DockIcon {
   static func show(_ shown: Bool) {
     UserDefaults.standard.set(shown, forKey: shownKey)
     apply()
+    NSApplication.shared.activate()
   }
 
   static func apply() {
