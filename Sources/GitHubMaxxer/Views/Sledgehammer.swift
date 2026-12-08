@@ -130,7 +130,8 @@ final class SledgehammerRig {
 
   func pose(_ swing: Swing) {
     swinging.simdEulerAngles.x = Float(swing.angle * .pi / 180)
-    sun.shadowColor = NSColor(white: 0, alpha: 0.45 * max(0, 1 - swing.angle / Swing.raised))
+    sun.shadowColor = NSColor.shadowColor.withAlphaComponent(
+      0.45 * max(0, 1 - swing.angle / Swing.raised))
   }
 
   private static func scanned() -> SCNNode {

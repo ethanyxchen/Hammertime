@@ -1,4 +1,5 @@
 import AVFoundation
+import HammertimeUI
 import SwiftUI
 import os
 
@@ -282,7 +283,7 @@ private struct Web {
         ellipseIn: CGRect(
           x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
       with: .radialGradient(
-        Gradient(colors: [.white.opacity(fade), .clear]), center: center, startRadius: 0,
+        Gradient(colors: [Color.shine.opacity(fade), .clear]), center: center, startRadius: 0,
         endRadius: radius))
   }
 
@@ -295,8 +296,8 @@ private struct Web {
   }
 
   private func crack(_ outline: Path, in context: GraphicsContext) {
-    context.stroke(outline, with: .color(.black.opacity(0.3)), lineWidth: 2.2)
-    context.stroke(outline, with: .color(.white.opacity(0.85)), lineWidth: 1)
+    context.stroke(outline, with: .color(Color.shade.opacity(0.3)), lineWidth: 2.2)
+    context.stroke(outline, with: .color(Color.shine.opacity(0.85)), lineWidth: 1)
   }
 
   func shards(
@@ -318,7 +319,7 @@ private struct Web {
           var shadow = shadows
           shadow.translateBy(x: pose.lift * 10, y: pose.lift * 26)
           pose.apply(to: &shadow, around: outline.boundingRect)
-          shadow.fill(outline, with: .color(.black.opacity(0.2 * pose.opacity)))
+          shadow.fill(outline, with: .color(Color.shade.opacity(0.2 * pose.opacity)))
         }
       }
     }
@@ -329,7 +330,7 @@ private struct Web {
         var edge = piece
         edge.clip(to: outline, options: .inverse)
         edge.translateBy(x: pose.thickness * 0.5, y: pose.thickness)
-        edge.fill(outline, with: .color(Color(red: 0.55, green: 0.68, blue: 0.64).opacity(0.85)))
+        edge.fill(outline, with: .color(.glassEdge.opacity(0.85)))
       }
       piece.drawLayer { face in
         face.clip(to: outline)
@@ -340,9 +341,9 @@ private struct Web {
           outline,
           with: .linearGradient(
             Gradient(stops: [
-              .init(color: .white.opacity(0.06 * pose.shine), location: 0),
-              .init(color: .white.opacity(0.4 * pose.shine), location: sweep),
-              .init(color: .white.opacity(0.04 * pose.shine), location: 1),
+              .init(color: Color.shine.opacity(0.06 * pose.shine), location: 0),
+              .init(color: Color.shine.opacity(0.4 * pose.shine), location: sweep),
+              .init(color: Color.shine.opacity(0.04 * pose.shine), location: 1),
             ]),
             startPoint: CGPoint(x: frame.minX, y: frame.minY),
             endPoint: CGPoint(x: frame.maxX, y: frame.maxY)))
@@ -448,24 +449,29 @@ private struct StampScene: View {
   private static let sparkleLife = 0.8
   static let duration = sweepStart + sweepDuration + sparkleLife
   let time: Double
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let time = time - Self.sweepStart
-    HStack(spacing: 6) {
-      Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
-      Text("Merged").textCase(.uppercase).tracking(1.8)
+    let revealed = min(max(time / Self.sweepDuration, 0), 1)
+    HStack(spacing: Spacing.xSmall) {
+      Image(systemName: "checkmark")
+      Text("Merged").textCase(.uppercase)
     }
-    .font(.system(size: 12, weight: .heavy, design: .monospaced))
-    .foregroundStyle(Palette.merged)
-    .padding(.horizontal, 10)
+    .font(.callout.weight(.heavy))
+    .foregroundStyle(Color.merged)
+    .padding(.horizontal, Spacing.small)
     .frame(maxHeight: .infinity)
-    .overlay { CropBrackets().stroke(Palette.merged, lineWidth: 1.5).padding(0.75) }
+    .overlay { CropBrackets().stroke(Color.merged, lineWidth: 1.5).padding(0.75) }
     .mask {
-      Rectangle().scaleEffect(x: min(max(time / Self.sweepDuration, 0), 1), anchor: .leading)
+      Rectangle().scaleEffect(x: reduceMotion ? 1 : revealed, anchor: .leading)
     }
+    .opacity(reduceMotion ? revealed : 1)
     .overlay {
-      Canvas { context, size in sparkles(in: &context, size: size, time: time) }
-        .padding(-16)
+      if !reduceMotion {
+        Canvas { context, size in sparkles(in: &context, size: size, time: time) }
+          .padding(-Spacing.large)
+      }
     }
   }
 
@@ -483,7 +489,7 @@ private struct StampScene: View {
       context.fill(
         Sparkle().path(
           in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
-        with: .color(Palette.merged.opacity(1 - age)))
+        with: .color(Color.merged.opacity(1 - age)))
     }
   }
 }

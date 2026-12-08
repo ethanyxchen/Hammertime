@@ -227,21 +227,6 @@ func appIcon(_ hammer: Hammer) -> NSBitmapImageRep {
   }
 }
 
-func mark(_ hammer: Hammer, points: CGFloat) -> NSBitmapImageRep {
-  canvas(Int(18 * points)) {
-    NSAffineTransform(transform: AffineTransform(scale: points / 2)).concat()
-    let face = NSPoint(x: 18, y: 9)
-    hammer.draw(face: face, length: 100)
-    let ground = NSBezierPath()
-    ground.lineWidth = 2.4
-    ground.lineCapStyle = .round
-    ground.move(to: NSPoint(x: 2, y: face.y - 3))
-    ground.line(to: NSPoint(x: 34, y: face.y - 3))
-    NSColor.black.setStroke()
-    ground.stroke()
-  }
-}
-
 func portrait(_ hammer: Hammer) -> NSBitmapImageRep {
   canvas(256) {
     withShadow(alpha: 0.3, offset: NSSize(width: 4, height: -8), blur: 10) {
@@ -253,6 +238,3 @@ func portrait(_ hammer: Hammer) -> NSBitmapImageRep {
 let textured = Hammer(yaw: 1.4, textured: true)
 save(appIcon(textured), to: iconDestination)
 save(portrait(textured), to: resources.appendingPathComponent("Hammer.png"))
-save(
-  mark(Hammer(yaw: 1.57, textured: false), points: 8),
-  to: resources.appendingPathComponent("Mark.png"))

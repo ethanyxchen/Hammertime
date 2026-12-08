@@ -1,4 +1,5 @@
 import GitHubMaxxerCore
+import HammertimeUI
 import SwiftUI
 
 struct RepositoriesView: View {
@@ -17,7 +18,7 @@ struct RepositoriesView: View {
         let owners = owners(of: account)
         let hidden = hiddenOrganizations(of: account)
         VStack(alignment: .leading, spacing: 0) {
-          header(account).padding(20)
+          header(account).padding(Spacing.large)
           List {
             ForEach(owners, id: \.self) { owner in ownerRow(owner, account: account) }
             ForEach(hidden, id: \.self) { owner in hiddenRow(owner, account: account) }
@@ -37,7 +38,7 @@ struct RepositoriesView: View {
 
   private func header(_ account: AccountConnection) -> some View {
     let repositories = account.snapshot.visibleRepositories
-    return VStack(alignment: .leading, spacing: 6) {
+    return VStack(alignment: .leading, spacing: Spacing.xSmall) {
       HStack {
         if model.connections.count > 1 {
           Picker(
@@ -69,19 +70,21 @@ struct RepositoriesView: View {
   private func ownerRow(_ owner: String, account: AccountConnection) -> some View {
     let repositories = account.snapshot.visibleRepositories.owned(by: owner)
     let coverage = coverage(of: owner, account: account)
-    let summary = repositories.count == 1 ? "1 repository" : "\(repositories.count) repositories"
-    return VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 10) {
-        Image(systemName: model.isPerson(owner) ? "person" : "building.2")
-          .foregroundStyle(.secondary).frame(width: 18)
-        Text(model.displayName(for: owner))
-        Text(isYou(owner, account: account) ? "you · \(summary)" : summary)
-          .foregroundStyle(.secondary)
+    let summary = String(inflecting: "^[\(repositories.count) repository](inflect: true)")
+    return VStack(alignment: .leading, spacing: Spacing.small) {
+      HStack {
+        Label {
+          Text(model.displayName(for: owner))
+          Text(isYou(owner, account: account) ? "you · \(summary)" : summary)
+            .foregroundStyle(.secondary)
+        } icon: {
+          Image(systemName: model.isPerson(owner) ? "person" : "building.2")
+        }
         Spacer()
         coveragePicker(owner, selection: coverage, account: account)
       }
       if coverage == .some {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.xSmall) {
           ForEach(
             repositories.filter(matches).sorted {
               $0.name.localizedStandardCompare($1.name) == .orderedAscending
@@ -97,17 +100,20 @@ struct RepositoriesView: View {
             }
           }
         }
-        .padding(.leading, 28)
+        .padding(.leading, Spacing.xLarge)
       }
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, Spacing.xSmall)
   }
 
   private func hiddenRow(_ owner: String, account: AccountConnection) -> some View {
-    HStack(spacing: 10) {
-      Image(systemName: "lock").foregroundStyle(.orange).frame(width: 18)
-      Text(model.displayName(for: owner))
-      Text("Hidden by single sign-on").foregroundStyle(.secondary)
+    HStack {
+      Label {
+        Text(model.displayName(for: owner))
+        Text("Hidden by single sign-on").foregroundStyle(.secondary)
+      } icon: {
+        Image(systemName: "lock").foregroundStyle(.orange)
+      }
       Spacer()
       Button("Authorize") {
         model.connectionDraft = ConnectionDraft(existing: account, signsIn: true)
@@ -117,7 +123,7 @@ struct RepositoriesView: View {
         owner, selection: account.scope.counts(owner) ? .all : .none, account: account,
         options: [.all, .none])
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, Spacing.xSmall)
   }
 
   private func coveragePicker(
@@ -220,9 +226,9 @@ struct RepositoriesView: View {
 extension RepositoryScope.Coverage {
   fileprivate var title: String {
     switch self {
-    case .all: "All"
-    case .some: "Some"
-    case .none: "None"
+    case .all: String(localized: "All")
+    case .some: String(localized: "Some")
+    case .none: String(localized: "None")
     }
   }
 }

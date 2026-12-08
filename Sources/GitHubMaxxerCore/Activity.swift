@@ -7,9 +7,9 @@ public enum GoalPeriod: String, CaseIterable, Codable, Sendable, Identifiable {
 
   public var title: String {
     switch self {
-    case .day: "Today"
-    case .week: "This week"
-    case .month: "This month"
+    case .day: String(localized: "Today")
+    case .week: String(localized: "This week")
+    case .month: String(localized: "This month")
     }
   }
 
@@ -113,8 +113,8 @@ public enum ActivityFilter: Hashable, Sendable {
 
   public var title: String {
     switch self {
-    case .all: "All activity"
-    case .personal: "Personal"
+    case .all: String(localized: "All activity")
+    case .personal: String(localized: "Personal")
     case .organization(let owner): owner
     }
   }

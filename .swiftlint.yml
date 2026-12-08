@@ -1,0 +1,25 @@
+only_rules:
+  - custom_rules
+
+included:
+  - Sources
+  - Tests
+
+custom_rules:
+  no_literal_colours:
+    name: No literal colours
+    message: Use a semantic system colour or a named colour from HammertimeUI.
+    regex: '(\b(Color|NSColor|CGColor)\s*\(\s*(red|green|blue|white|hue|srgbRed|calibratedRed|deviceRed|displayP3Red|calibratedWhite|deviceWhite|genericGrayGamma2_2Gray|hex)\s*:|#colorLiteral|(?<![A-Za-z0-9_])\.(black|white)\b|\bNSColor\(hex)'
+    excluded: Sources/HammertimeUI
+    severity: error
+  no_fixed_font_size:
+    name: No fixed font sizes
+    message: Use a text style such as .body or .headline, or a font from HammertimeUI.
+    regex: '(\.font\(\s*\.system\(\s*size:|Font\.system\(\s*size:|NSFont\.systemFont\(\s*ofSize:\s*[0-9])'
+    excluded: Sources/HammertimeUI
+    severity: error
+  icon_only_button_without_label:
+    name: Icon-only button without an accessible name
+    message: Give icon-only buttons a title, as in Button("Close", systemImage:) with .labelStyle(.iconOnly).
+    regex: '(label:\s*\{\s*Image\(|Button\s*\(\s*action:[^)]*\)\s*\{\s*Image\()'
+    severity: error

@@ -1,4 +1,5 @@
 import AppKit
+import HammertimeUI
 import SwiftUI
 
 struct SignInSheet: View {
@@ -16,30 +17,30 @@ struct SignInSheet: View {
 
     var title: String {
       switch self {
-      case .code: "Code copied"
-      case .approve: "Paste it on GitHub and approve GitHub CLI"
-      case .access: "Authorize any organization that uses single sign-on"
+      case .code: String(localized: "Code copied")
+      case .approve: String(localized: "Paste it on GitHub and approve GitHub CLI")
+      case .access: String(localized: "Authorize any organization that uses single sign-on")
       }
     }
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: Spacing.large) {
+      VStack(alignment: .leading, spacing: Spacing.xSmall) {
         Text("Sign in to GitHub again").font(.title2.weight(.semibold))
         Text("@\(connection.profile.login)").foregroundStyle(.secondary)
       }
-      HStack(spacing: 10) {
+      HStack(spacing: Spacing.small) {
         let groups = code?.split(separator: "-").map(String.init) ?? ["····", "····"]
         CodeGroup(text: groups.first ?? "")
-        Text("–").font(.readout(24)).foregroundStyle(.tertiary)
+        Text(verbatim: "–").font(.title.monospaced()).foregroundStyle(.tertiary)
         CodeGroup(text: groups.last ?? "")
       }
       .foregroundStyle(code == nil ? .tertiary : .primary)
       .frame(maxWidth: .infinity)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(code.map { "One-time code \($0)" } ?? "Waiting for a one-time code")
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: Spacing.small) {
         ForEach(Step.allCases, id: \.self) { row in
           StepRow(title: row.title, state: state(of: row))
         }
@@ -57,15 +58,15 @@ struct SignInSheet: View {
         .keyboardShortcut(.cancelAction)
         if error == nil {
           Button("Open GitHub") { openURL(GitHubCLI.deviceURL) }
-            .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             .disabled(code == nil || step == .access)
         } else {
           Button("Try Again", action: start)
-            .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
         }
       }
     }
-    .padding(28).frame(width: 420)
+    .padding(Spacing.xLarge).frame(width: 420)
     .task { start() }
     .onDisappear { signIn?.cancel() }
     .interactiveDismissDisabled(signIn != nil)
@@ -111,9 +112,9 @@ private struct CodeGroup: View {
   let text: String
 
   var body: some View {
-    Text(text).font(.readout(24)).tracking(4).textSelection(.enabled)
-      .padding(.horizontal, 14).padding(.vertical, 8)
-      .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
+    Text(verbatim: text).font(.title.monospaced()).textSelection(.enabled)
+      .padding(.horizontal, Spacing.medium).padding(.vertical, Spacing.small)
+      .overlay(RoundedRectangle(cornerRadius: Radius.large).strokeBorder(.quaternary))
   }
 }
 
@@ -131,7 +132,7 @@ private struct StepRow: View {
       switch state {
       case .pending: Image(systemName: "circle").foregroundStyle(.tertiary)
       case .active: ProgressView().controlSize(.small)
-      case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.reached)
+      case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
       case .failed: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
       }
     }

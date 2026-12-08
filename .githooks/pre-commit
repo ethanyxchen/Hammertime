@@ -5,6 +5,11 @@ cache="$PWD/.build/pre-commit"
 snapshot="$(mktemp -d)"
 trap 'rm -rf "$snapshot"' EXIT
 git checkout-index --all --prefix="$snapshot/"
+if command -v swiftlint >/dev/null; then
+  swiftlint lint --strict --quiet --config "$snapshot/.swiftlint.yml" "$snapshot"
+else
+  printf 'SwiftLint is not installed, so the design lint rules were skipped. Install it with brew install swiftlint.\n' >&2
+fi
 unset "${!GIT_@}"
 mkdir -p "$cache/source"
 rsync --archive --checksum --delete "$snapshot/" "$cache/source/"

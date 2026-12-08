@@ -11,3 +11,7 @@ The build must stay free of compiler warnings. The pre-commit hook in `.githooks
 # Versioning
 
 Releases are tagged `vMAJOR.MINOR.PATCH` on `main`, and the tag sets the app's version. The patch number's parity says what a release ships: even for a feature release, odd for a release of only bug fixes. Tag the next release with the smallest patch number above the latest tag that has the right parity: from `v1.2.1`, a feature release is `v1.2.2` and a bug-fix release is `v1.2.3`; from `v1.2.2`, a feature release is `v1.2.4` and a bug-fix release is `v1.2.3`. Never bump the minor or major number yourself; those upgrades are made only by the owner.
+
+# Design rules
+
+Every UI change follows `DESIGN.md`. Shared colours, type, spacing and reusable views live in the `HammertimeUI` target; record custom controls and other design decisions in `docs/decisions/`. The pre-commit hook runs the SwiftLint rules in `.swiftlint.yml` when SwiftLint is installed. After changing user-visible strings, run `./scripts/sync-strings.sh` to refresh `Resources/Localizable.xcstrings`.

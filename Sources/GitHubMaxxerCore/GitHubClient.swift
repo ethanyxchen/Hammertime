@@ -290,16 +290,27 @@ public enum GitHubError: LocalizedError, Sendable {
 
   public var errorDescription: String? {
     switch self {
-    case .unauthorized: "GitHub no longer accepts this connection's sign-in. Sign in again."
+    case .unauthorized:
+      String(localized: "GitHub no longer accepts this connection's sign-in. Sign in again.")
     case .forbidden:
-      "GitHub denied access. An organization may need you to authorize single sign-on or approve GitHub CLI."
+      String(
+        localized:
+          "GitHub denied access. An organization may need you to authorize single sign-on or approve GitHub CLI."
+      )
     case .rateLimited:
-      "GitHub's request limit was reached. Your last activity is still available; try again later."
-    case .invalidResponse: "GitHub returned an incomplete response. Try refreshing again."
+      String(
+        localized:
+          "GitHub's request limit was reached. Your last activity is still available; try again later."
+      )
+    case .invalidResponse:
+      String(localized: "GitHub returned an incomplete response. Try refreshing again.")
     case .searchLimit:
-      "Too many PRs were merged in a single search window. Activity could not be loaded completely."
-    case .http(let status): "GitHub returned HTTP \(status). Try again later."
-    case .graphQL(let message): "GitHub: \(message)"
+      String(
+        localized:
+          "Too many PRs were merged in a single search window. Activity could not be loaded completely."
+      )
+    case .http(let status): String(localized: "GitHub returned HTTP \(status). Try again later.")
+    case .graphQL(let message): String(localized: "GitHub: \(message)")
     }
   }
 }

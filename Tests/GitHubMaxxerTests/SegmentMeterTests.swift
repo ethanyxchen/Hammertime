@@ -1,3 +1,4 @@
+import HammertimeUI
 import SwiftUI
 import Testing
 
@@ -12,9 +13,9 @@ struct SegmentMeterTests {
 
   @Test func sharedMeterTurnsGreenOnceReached() {
     let meter = SegmentMeter(count: 3, target: 2, isReached: true, shares: shares)
-    #expect(meter.color(end: 1) == Palette.reached)
-    #expect(meter.color(end: 2) == Palette.reached)
-    #expect(meter.color(end: 3) == Palette.over)
+    #expect(meter.color(end: 1) == Color.goalReached)
+    #expect(meter.color(end: 2) == Color.goalReached)
+    #expect(meter.color(end: 3) == Color.goalExceeded)
   }
 
   @Test func sharedMeterShowsSharesUntilReached() {
@@ -25,7 +26,7 @@ struct SegmentMeterTests {
 
   @Test func sharedMeterLeavesUnmergedSegmentsEmpty() {
     let meter = SegmentMeter(count: 3, target: 4, isReached: false, shares: shares)
-    #expect(meter.color(end: 4) == Palette.empty)
+    #expect(meter.color(end: 4) == Color.unfilled)
   }
 }
 
@@ -36,15 +37,16 @@ struct LineChangesTests {
   }
 
   @Test func barGrowsWithTheSizeOfTheChange() {
-    #expect(fills(0, 0) == Array(repeating: Palette.empty, count: 5))
-    #expect(fills(2, 1) == [Palette.added] + Array(repeating: Palette.empty, count: 4))
+    #expect(fills(0, 0) == Array(repeating: Color.unfilled, count: 5))
+    #expect(fills(2, 1) == [Color.linesAdded] + Array(repeating: Color.unfilled, count: 4))
     #expect(
-      fills(1_240, 388) == Array(repeating: Palette.added, count: 4) + [Palette.deleted])
+      fills(1_240, 388) == Array(repeating: Color.linesAdded, count: 4) + [Color.linesDeleted])
   }
 
   @Test func barSplitsBetweenAddedAndDeletedLines() {
-    #expect(fills(12, 604) == Array(repeating: Palette.deleted, count: 5))
+    #expect(fills(12, 604) == Array(repeating: Color.linesDeleted, count: 5))
     #expect(
-      fills(64, 9) == [Palette.added, Palette.added, Palette.added, Palette.empty, Palette.empty])
+      fills(64, 9) == Array(repeating: Color.linesAdded, count: 3)
+        + Array(repeating: Color.unfilled, count: 2))
   }
 }

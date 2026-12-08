@@ -1,4 +1,5 @@
 import GitHubMaxxerCore
+import HammertimeUI
 import SwiftUI
 
 @MainActor @Observable
@@ -43,20 +44,23 @@ struct ConnectionDetails<Explanation: View>: View {
     for: NSApplication.didBecomeActiveNotification)
 
   var body: some View {
-    VStack(alignment: alignment, spacing: 20) {
+    VStack(alignment: alignment, spacing: Spacing.large) {
       if connector.cliMissing {
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Install GitHub CLI and sign in, then connect.").font(.headline)
-          Text("brew install gh\ngh auth login")
-            .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+        GroupBox {
+          VStack(alignment: .leading, spacing: Spacing.small) {
+            Text("Install GitHub CLI and sign in, then connect.").font(.headline)
+            Text(verbatim: "brew install gh\ngh auth login")
+              .font(.callout.monospaced()).textSelection(.enabled)
+          }
+          .padding(Spacing.small).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
       } else {
         explanation
       }
       if let error = connector.error {
-        Label(error, systemImage: "exclamationmark.circle")
+        Label(
+          "\(error) Check that GitHub CLI is signed in with gh auth status, then try again.",
+          systemImage: "exclamationmark.circle")
           .foregroundStyle(.red).font(.callout)
           .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
       }
@@ -79,6 +83,36 @@ struct ConnectionProgress: View {
   }
 }
 
+struct ConnectionDraft: Identifiable {
+  let id = UUID()
+  var existing: AccountConnection?
+  var signsIn = false
+}
+
+extension View {
+  func connectionSheet(_ draft: Binding<ConnectionDraft?>) -> some View {
+    modifier(ConnectionSheet(draft: draft))
+  }
+}
+
+private struct ConnectionSheet: ViewModifier {
+  @Environment(AppModel.self) private var model
+  @Binding var draft: ConnectionDraft?
+
+  func body(content: Content) -> some View {
+    content.sheet(item: $draft) { draft in
+      Group {
+        if draft.signsIn, let connection = draft.existing {
+          SignInSheet(connection: connection)
+        } else {
+          ConnectionForm(existing: draft.existing) { self.draft = nil }
+        }
+      }
+      .environment(model)
+    }
+  }
+}
+
 struct ConnectionForm: View {
   @Environment(AppModel.self) private var model
   let existing: AccountConnection?
@@ -86,11 +120,11 @@ struct ConnectionForm: View {
   @State private var connector = Connector()
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      HStack(spacing: 12) {
+    VStack(alignment: .leading, spacing: Spacing.large) {
+      HStack(spacing: Spacing.medium) {
         Image(systemName: "person.crop.circle.badge.checkmark")
-          .font(.system(size: 32, weight: .light)).foregroundStyle(.secondary)
-        VStack(alignment: .leading, spacing: 5) {
+          .font(.largeTitle.weight(.light)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Spacing.xSmall) {
           Text(existing.map { "Reconnect @\($0.profile.login)" } ?? "Connect GitHub")
             .font(.title2.weight(.semibold))
           Text("Personal projects, work repositories, or both.")
@@ -116,11 +150,11 @@ struct ConnectionForm: View {
         }
         .keyboardShortcut(.cancelAction)
         Button("Connect") { connector.connect(model, replacing: existing?.id, done: close) }
-          .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
+          .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
           .disabled(!connector.canConnect)
       }
     }
-    .padding(28).frame(width: 510)
+    .padding(Spacing.xLarge).frame(width: 510)
     .interactiveDismissDisabled(connector.isConnecting)
   }
 }
