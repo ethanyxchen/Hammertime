@@ -171,6 +171,7 @@ struct AppModelTests {
     let pulls = model.pullRequests
     let work = model.pullRequests(for: .organization("northstar")).count
     try #require(model.pullRequests(for: .personal).count >= 2)
+    model.setCountsOnly(false)
     model.setDailyGoal(1, for: .personal)
     model.setDailyGoal(work + 1, for: .organization("northstar"))
     #expect(pulls.count >= model.goals(for: .all).daily)
@@ -340,11 +341,16 @@ struct AppModelTests {
     #expect(reloaded.organizationPreferences == saved)
   }
 
+  @Test func countsOnlyIsTheDefault() {
+    #expect(Workspaces().countsOnly)
+  }
+
   @Test func countsOnlyNeverReachesATarget() throws {
     let model = AppModel(preview: true)
     let pulls = model.pullRequests
     try #require(model.pullRequests(for: .personal).count >= 1)
     model.setDailyGoal(1, for: .personal)
+    model.setCountsOnly(false)
     #expect(model.isReached(.day, in: pulls, filter: .personal))
     model.setCountsOnly(true)
     #expect(!model.isReached(.day, in: pulls, filter: .personal))
@@ -366,10 +372,10 @@ struct AppModelTests {
     defer { try? FileManager.default.removeItem(at: directory) }
     let (model, _, token) = try syncingModel(in: directory)
 
-    model.setCountsOnly(true)
+    model.setCountsOnly(false)
     await model.syncSettings()
 
-    #expect(GistProtocol.settings(for: token)?.workspaces.countsOnly == true)
+    #expect(GistProtocol.settings(for: token)?.workspaces.countsOnly == false)
     let older = try JSONDecoder().decode(
       Workspaces.self,
       from: Data(#"{"personal":{"goals":{"daily":2},"colour":"plum"},"organizations":{}}"#.utf8))
@@ -415,7 +421,7 @@ struct AppModelTests {
     var elsewhere = try #require(GistProtocol.settings(for: token))
     elsewhere.workspaces.personal.goals = Goals(daily: 3)
     elsewhere.workspaces.personal.colour = .plum
-    elsewhere.workspaces.countsOnly = true
+    elsewhere.workspaces.countsOnly = false
     elsewhere.organizations.names = [:]
     GistProtocol.publish(elsewhere, for: token)
     model.setSyncsSettings(true)
@@ -423,12 +429,12 @@ struct AppModelTests {
 
     let synced = try #require(GistProtocol.settings(for: token))
     #expect(synced.workspaces.personal == Workspace(goals: Goals(daily: 6), colour: .plum))
-    #expect(synced.workspaces.countsOnly)
+    #expect(!synced.workspaces.countsOnly)
     #expect(!synced.workspaces.showsLineChanges)
     #expect(synced.organizations.names.isEmpty)
     #expect(model.goals(for: .personal) == Goals(daily: 6))
     #expect(model.colour(for: .personal) == .plum)
-    #expect(model.countsOnly)
+    #expect(!model.countsOnly)
     #expect(!model.showsLineChanges)
     #expect(model.displayName(for: "northstar") == "northstar")
   }
