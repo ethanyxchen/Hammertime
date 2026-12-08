@@ -16,6 +16,11 @@ jobs:
         with:
           lfs: true
 
+      - name: Lint
+        run: |
+          command -v swiftlint >/dev/null || brew install swiftlint
+          swiftlint lint --strict --reporter github-actions-logging
+
       - run: swift build -c release -Xswiftc -warnings-as-errors
 
       - run: swift test
