@@ -66,14 +66,14 @@ private struct Welcome: View {
         .resizable()
         .frame(width: 96, height: 96)
       VStack(spacing: 9) {
-        Text("Keep track of what you merge")
+        Text("Hammertime")
           .font(.system(size: 26, weight: .semibold))
-        Text("Count the pull requests you merge, across personal and work repositories.")
+        Text("Count the pull requests you merge.")
           .foregroundStyle(.secondary)
       }
       ConnectionDetails(connector: connector, alignment: .center) {
         Text("Connects the account GitHub CLI is signed in to. Credentials stay in Keychain.")
-          .font(.callout).foregroundStyle(.secondary)
+          .foregroundStyle(.secondary)
       }
       .frame(maxWidth: 520)
       VStack(spacing: 12) {
