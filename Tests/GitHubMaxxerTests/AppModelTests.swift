@@ -48,10 +48,9 @@ struct AppModelTests {
     let model = AppModel(
       stateURL: directory.appending(path: "state.json"), credentials: TestCredentials(),
       session: URLSession(configuration: configuration))
-    #expect(model.onboarding == .welcome)
+    #expect(model.onboarding == .connect)
     #expect(model.opensWindowAtLaunch)
 
-    model.advanceOnboarding()
     try await model.connect(token: "cli-credential")
 
     #expect(model.connections[0].label == model.connections[0].profile.login)
@@ -79,11 +78,11 @@ struct AppModelTests {
     let model = AppModel(stateURL: url, credentials: TestCredentials())
     model.advanceOnboarding()
 
-    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .connect)
+    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .counting)
 
     model.returnOnboarding()
 
-    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .welcome)
+    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .connect)
   }
 
   @Test func savedStateWithoutOnboardingSkipsIt() throws {
@@ -104,7 +103,7 @@ struct AppModelTests {
 
     for connection in model.connections { try model.remove(connection.id) }
 
-    #expect(model.onboarding == .welcome)
+    #expect(model.onboarding == .connect)
   }
 
   @Test func dailyGoalUpdatesWeeklyAndMonthlyTargets() throws {

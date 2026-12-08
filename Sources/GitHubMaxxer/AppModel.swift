@@ -234,7 +234,7 @@ private struct SyncedGist: Codable {
 }
 
 enum OnboardingStep: Int, Codable, CaseIterable, Comparable {
-  case welcome, connect, counting, style, loop, menuBar
+  case connect, counting, menuBar
 
   static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 
@@ -271,7 +271,7 @@ final class AppModel {
   var destination: Destination = .activity(.all)
   var settingsPane: SettingsPane?
   var connectionDraft: ConnectionDraft?
-  private(set) var onboarding: OnboardingStep? = .welcome
+  private(set) var onboarding: OnboardingStep? = .connect
   private(set) var connections: [AccountConnection] = [] {
     didSet { roster = Roster(connections) }
   }
@@ -321,7 +321,7 @@ final class AppModel {
     } else if FileManager.default.fileExists(atPath: self.stateURL.path) {
       do {
         let state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: self.stateURL))
-        onboarding = state.connections.isEmpty ? state.onboarding ?? .welcome : state.onboarding
+        onboarding = state.connections.isEmpty ? state.onboarding ?? .connect : state.onboarding
         workspaceSettings = state.workspaces
         connections = state.connections
         organizationPreferences = state.organizations
@@ -651,7 +651,7 @@ final class AppModel {
     connections.removeAll { $0.id == id }
     connectionErrors[id] = nil
     hiddenOrganizations[id] = nil
-    if connections.isEmpty { onboarding = .welcome }
+    if connections.isEmpty { onboarding = .connect }
     persist()
   }
 

@@ -1,30 +1,49 @@
 import GitHubMaxxerCore
 import SwiftUI
 
-struct ConnectionForm: View {
-  @Environment(AppModel.self) private var model
-  let existing: AccountConnection?
-  var cancel: (() -> Void)?
-  let done: () -> Void
-  @State private var error: String?
-  @State private var connectionTask: Task<Void, Never>?
-  @State private var cliMissing = false
+@MainActor @Observable
+final class Connector {
+  private(set) var error: String?
+  private(set) var cliMissing = false
+  private var task: Task<Void, Never>?
+
+  var isConnecting: Bool { task != nil }
+  var canConnect: Bool { task == nil && !cliMissing }
+
+  func findCLI() async {
+    cliMissing = await GitHubCLI.executable() == nil
+  }
+
+  func connect(_ model: AppModel, replacing id: UUID?, done: @escaping () -> Void) {
+    error = nil
+    task = Task {
+      do {
+        let token = try await GitHubCLI.token()
+        try Task.checkCancellation()
+        try await model.connect(token: token, replacing: id)
+        done()
+      } catch is CancellationError {
+      } catch {
+        if !Task.isCancelled { self.error = error.localizedDescription }
+      }
+      task = nil
+    }
+  }
+
+  func cancel() {
+    task?.cancel()
+  }
+}
+
+struct ConnectionDetails: View {
+  let connector: Connector
+  var alignment = HorizontalAlignment.leading
   private let appBecameActive = NotificationCenter.default.publisher(
     for: NSApplication.didBecomeActiveNotification)
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      HStack(spacing: 12) {
-        Image(systemName: "person.crop.circle.badge.checkmark")
-          .font(.system(size: 32, weight: .light)).foregroundStyle(.secondary)
-        VStack(alignment: .leading, spacing: 5) {
-          Text(existing.map { "Reconnect @\($0.profile.login)" } ?? "Connect GitHub")
-            .font(.title2.weight(.semibold))
-          Text("Personal projects, work repositories, or both.")
-            .foregroundStyle(.secondary).font(.callout)
-        }
-      }
-      if cliMissing {
+    VStack(alignment: alignment, spacing: 20) {
+      if connector.cliMissing {
         VStack(alignment: .leading, spacing: 8) {
           Text("Install GitHub CLI and sign in, then connect.").font(.headline)
           Text("brew install gh\ngh auth login")
@@ -41,54 +60,64 @@ struct ConnectionForm: View {
       }
       Label("Credentials stay in Keychain.", systemImage: "lock")
         .font(.caption).foregroundStyle(.secondary)
-      if let error {
+      if let error = connector.error {
         Label(error, systemImage: "exclamationmark.circle")
           .foregroundStyle(.red).font(.callout)
           .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
       }
+    }
+    .task { await connector.findCLI() }
+    .onReceive(appBecameActive) { _ in Task { await connector.findCLI() } }
+    .onDisappear(perform: connector.cancel)
+  }
+}
+
+struct ConnectionProgress: View {
+  let connector: Connector
+
+  var body: some View {
+    HStack {
+      ProgressView().controlSize(.small)
+      Text("Loading your GitHub activity…").font(.caption).foregroundStyle(.secondary)
+    }
+    .opacity(connector.isConnecting ? 1 : 0)
+  }
+}
+
+struct ConnectionForm: View {
+  @Environment(AppModel.self) private var model
+  let existing: AccountConnection?
+  let close: () -> Void
+  @State private var connector = Connector()
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 20) {
+      HStack(spacing: 12) {
+        Image(systemName: "person.crop.circle.badge.checkmark")
+          .font(.system(size: 32, weight: .light)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 5) {
+          Text(existing.map { "Reconnect @\($0.profile.login)" } ?? "Connect GitHub")
+            .font(.title2.weight(.semibold))
+          Text("Personal projects, work repositories, or both.")
+            .foregroundStyle(.secondary).font(.callout)
+        }
+      }
+      ConnectionDetails(connector: connector)
       Divider()
       HStack {
-        if connectionTask != nil {
-          ProgressView().controlSize(.small)
-          Text("Loading your GitHub activity…").font(.caption).foregroundStyle(.secondary)
-        }
+        ConnectionProgress(connector: connector)
         Spacer()
-        if let cancel {
-          Button("Cancel") {
-            connectionTask?.cancel()
-            cancel()
-          }
-          .keyboardShortcut(.cancelAction)
+        Button("Cancel") {
+          connector.cancel()
+          close()
         }
-        Button("Connect") { connect() }
+        .keyboardShortcut(.cancelAction)
+        Button("Connect") { connector.connect(model, replacing: existing?.id, done: close) }
           .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
-          .disabled(connectionTask != nil || cliMissing)
+          .disabled(!connector.canConnect)
       }
     }
     .padding(28).frame(width: 510)
-    .task { await findCLI() }
-    .onReceive(appBecameActive) { _ in Task { await findCLI() } }
-    .onDisappear { connectionTask?.cancel() }
-    .interactiveDismissDisabled(connectionTask != nil)
-  }
-
-  private func findCLI() async {
-    cliMissing = await GitHubCLI.executable() == nil
-  }
-
-  private func connect() {
-    error = nil
-    connectionTask = Task {
-      do {
-        let token = try await GitHubCLI.token()
-        try Task.checkCancellation()
-        try await model.connect(token: token, replacing: existing?.id)
-        done()
-      } catch is CancellationError {
-      } catch {
-        if !Task.isCancelled { self.error = error.localizedDescription }
-      }
-      connectionTask = nil
-    }
+    .interactiveDismissDisabled(connector.isConnecting)
   }
 }

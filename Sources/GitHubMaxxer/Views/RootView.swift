@@ -236,9 +236,7 @@ struct RootView: View {
         if draft.signsIn, let connection = draft.existing {
           SignInSheet(connection: connection)
         } else {
-          ConnectionForm(
-            existing: draft.existing, cancel: { model.connectionDraft = nil },
-            done: { model.connectionDraft = nil })
+          ConnectionForm(existing: draft.existing) { model.connectionDraft = nil }
         }
       }
       .environment(model)
