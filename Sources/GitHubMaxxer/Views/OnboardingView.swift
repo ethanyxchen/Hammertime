@@ -1,7 +1,6 @@
 import AppKit
 import GitHubMaxxerCore
 import SwiftUI
-import UserNotifications
 
 struct OnboardingView: View {
   @Environment(AppModel.self) private var model
@@ -116,6 +115,12 @@ private struct CountingStyle: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
+      SettingsSection("Sync") {
+        SettingsToggle(
+          "Sync settings across Macs with a private gist",
+          isOn: Binding(get: { model.syncsSettings }, set: { model.setSyncsSettings($0) }))
+      }
+      .padding(.bottom, 8)
       Text("How to count").font(.headline)
       StyleCard(
         title: "Counts", detail: "Just the number of PRs you merge.",
@@ -172,9 +177,7 @@ private struct StyleCard: View {
 private struct MenuBarIntroduction: View {
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.appearsActive) private var appearsActive
   @Binding var opensAtLogin: Bool
-  @State private var notifies = false
   @State private var anchor = ScreenAnchor.Reference()
   @State private var isFlying = false
 
@@ -200,42 +203,19 @@ private struct MenuBarIntroduction: View {
       }
       SettingsSection("Background") {
         SettingsToggle("Open at login", isOn: $opensAtLogin)
-        SettingsToggle(
-          "Notify me when an account needs attention",
-          isOn: Binding(get: { notifies }, set: requestNotifications)
-        )
-        .disabled(notifies)
-        SettingsToggle(
-          "Sync settings across Macs with a private gist",
-          isOn: Binding(get: { model.syncsSettings }, set: { model.setSyncsSettings($0) }))
       }
       .frame(maxWidth: 440)
       .padding(.top, 10)
     }
     .task {
-      try? await Task.sleep(for: .seconds(0.6))
+      guard (try? await Task.sleep(for: .seconds(0.6))) != nil else { return }
       fly(capsule)
-    }
-    .task(id: appearsActive) {
-      notifies =
-        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        == .authorized
-    }
-  }
-
-  private func requestNotifications(_ on: Bool) {
-    guard on else { return }
-    Task {
-      notifies =
-        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [
-          .alert, .sound,
-        ])) == true
     }
   }
 
   private func fly(_ capsule: MenuBarCapsule) {
-    guard !reduceMotion, !isFlying, let origin = anchor.frame,
-      let destination = MenuBarFlight.destination(from: origin)
+    guard !reduceMotion, !isFlying, let origin = anchor.frame, let screen = anchor.screen,
+      let destination = MenuBarFlight.destination(on: screen)
     else { return }
     MenuBarFlight.launch(capsule, from: origin, to: destination)
     isFlying = true

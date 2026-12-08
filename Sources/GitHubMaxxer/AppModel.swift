@@ -233,7 +233,7 @@ private struct SyncedGist: Codable {
   let gist: Gist
 }
 
-enum OnboardingStep: Int, Codable, CaseIterable, Comparable {
+enum OnboardingStep: Int, Codable, Comparable {
   case connect, counting, menuBar
 
   static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -321,7 +321,7 @@ final class AppModel {
     } else if FileManager.default.fileExists(atPath: self.stateURL.path) {
       do {
         let state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: self.stateURL))
-        onboarding = state.connections.isEmpty ? state.onboarding ?? .connect : state.onboarding
+        onboarding = state.connections.isEmpty ? .connect : state.onboarding
         workspaceSettings = state.workspaces
         connections = state.connections
         organizationPreferences = state.organizations

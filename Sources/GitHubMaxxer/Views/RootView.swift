@@ -225,7 +225,7 @@ struct RootView: View {
     }
     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     .overlay {
-      if let pane = model.settingsPane {
+      if let pane = model.settingsPane, !model.isOnboarding {
         SettingsPanel(pane: pane) { model.connectionDraft = ConnectionDraft(existing: $0) }
       }
     }

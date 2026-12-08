@@ -7,13 +7,12 @@ enum MenuBarFlight {
   static let landing = 0.35
   private static var panel: NSPanel?
 
-  static func destination(from origin: CGRect) -> CGRect? {
+  static func destination(on screen: NSScreen) -> CGRect? {
     guard
       let item = NSApp.windows.first(where: {
         $0.className == "NSStatusBarWindow" && $0.isVisible
       }),
-      let itemScreen = item.screen,
-      let screen = NSScreen.screens.first(where: { $0.frame.contains(CGPoint(x: origin.midX, y: origin.midY)) })
+      let itemScreen = item.screen
     else { return nil }
     return item.frame.offsetBy(
       dx: screen.frame.maxX - itemScreen.frame.maxX, dy: screen.frame.maxY - itemScreen.frame.maxY)
@@ -51,6 +50,8 @@ struct ScreenAnchor: NSViewRepresentable {
     var frame: CGRect? {
       view.flatMap { view in view.window?.convertToScreen(view.convert(view.bounds, to: nil)) }
     }
+
+    var screen: NSScreen? { view?.window?.screen }
   }
 
   let reference: Reference

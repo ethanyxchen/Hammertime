@@ -75,12 +75,18 @@ struct AppModelTests {
     let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let url = directory.appending(path: "state.json")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let connected = AppModel(preview: true).connections
+    try JSONSerialization.data(withJSONObject: [
+      "onboarding": OnboardingStep.counting.rawValue,
+      "connections": try JSONSerialization.jsonObject(with: JSONEncoder().encode(connected)),
+    ]).write(to: url)
     let model = AppModel(stateURL: url, credentials: TestCredentials())
     model.advanceOnboarding()
 
-    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .counting)
+    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .menuBar)
 
-    model.returnOnboarding()
+    for connection in model.connections { try model.remove(connection.id) }
 
     #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .connect)
   }
