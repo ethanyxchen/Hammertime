@@ -75,7 +75,7 @@ struct RepositoriesView: View {
       HStack {
         Label {
           Text(model.displayName(for: owner))
-          Text(isYou(owner, account: account) ? "you · \(summary)" : summary)
+          Text(isYou(owner, account: account) ? "you · \(summary)" : "\(summary)")
             .foregroundStyle(.secondary)
         } icon: {
           Image(systemName: model.isPerson(owner) ? "person" : "building.2")

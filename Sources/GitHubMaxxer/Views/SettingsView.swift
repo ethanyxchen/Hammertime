@@ -48,6 +48,7 @@ extension SettingsButton where Title == Text {
 struct SettingsView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.openWindow) private var openWindow
 
   var body: some View {
     TabView(selection: Bindable(model).settingsPane) {
@@ -64,8 +65,20 @@ struct SettingsView: View {
     }
     .frame(width: 540)
     .onChange(of: model.isOnboarding, initial: true) { _, onboarding in
-      if onboarding { dismiss() }
+      guard onboarding else { return }
+      dismiss()
+      openWindow(id: "main")
     }
+  }
+}
+
+extension View {
+  fileprivate func settingsPane() -> some View {
+    ScrollView {
+      formStyle(.grouped).scrollDisabled(true)
+    }
+    .frame(maxHeight: 560)
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -90,9 +103,7 @@ private struct TrackingSettings: View {
         if !model.countsOnly { TargetRows() }
       }
     }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .fixedSize(horizontal: false, vertical: true)
+    .settingsPane()
   }
 }
 
@@ -161,9 +172,7 @@ private struct AccountsSettings: View {
         LabeledContent("History", value: String(localized: "Merged PRs from the last 90 days"))
       }
     }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .fixedSize(horizontal: false, vertical: true)
+    .settingsPane()
     .connectionSheet($draft)
     .confirmationDialog(
       "Disconnect \(removing?.label ?? "GitHub")?",
@@ -182,7 +191,7 @@ private struct AccountsSettings: View {
       isPresented: Binding(get: { failedRemoval != nil }, set: { if !$0 { failedRemoval = nil } }),
       presenting: failedRemoval
     ) { failed in
-      Button("Try Again") { remove(failed.connection) }
+      Button("Try Again") { Task { remove(failed.connection) } }
       Button("Cancel", role: .cancel) {}
     } message: { failed in
       Text("\(failed.reason) Try again, or quit and reopen Hammertime if it keeps failing.")
@@ -231,9 +240,7 @@ private struct AppSettings: View {
         }
       }
     }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .fixedSize(horizontal: false, vertical: true)
+    .settingsPane()
     .onChange(of: appearsActive, initial: true) { opensAtLogin = LoginItem.isEnabled }
   }
 }
@@ -254,18 +261,31 @@ struct TargetRows: View {
 private struct TargetRow: View {
   @Environment(AppModel.self) private var model
   let workspace: ActivityFilter
+  @State private var text = ""
+  @FocusState private var isFocused: Bool
+
+  private var daily: Int { model.goals(for: workspace).daily }
 
   var body: some View {
     let title = model.title(for: workspace)
-    let daily = Binding(
-      get: { model.goals(for: workspace).daily },
-      set: { model.setDailyGoal($0, for: workspace) })
     LabeledContent {
       HStack(spacing: Spacing.xSmall) {
-        TextField("\(title) daily target", value: daily, format: .number)
+        TextField("\(title) daily target", text: $text)
           .labelsHidden().textFieldStyle(.roundedBorder)
           .multilineTextAlignment(.trailing).monospacedDigit().frame(width: 56)
-        Stepper("\(title) daily target", value: daily, in: Goals.dailyRange).labelsHidden()
+          .focused($isFocused)
+          .onSubmit(commit)
+          .onChange(of: isFocused) { _, focused in
+            if !focused { commit() }
+          }
+          .onChange(of: daily, initial: true) { text = String(daily) }
+          .onDisappear(perform: commit)
+        Stepper(
+          "\(title) daily target",
+          value: Binding(get: { daily }, set: { model.setDailyGoal($0, for: workspace) }),
+          in: Goals.dailyRange
+        )
+        .labelsHidden()
         Text("PRs").foregroundStyle(.secondary)
       }
     } label: {
@@ -275,6 +295,13 @@ private struct TargetRow: View {
         ColourChip(model.colour(for: workspace)?.color ?? .primary)
       }
     }
+  }
+
+  private func commit() {
+    if let value = Int(text.trimmingCharacters(in: .whitespaces)), value != daily {
+      model.setDailyGoal(value, for: workspace)
+    }
+    text = String(daily)
   }
 }
 

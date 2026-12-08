@@ -52,9 +52,9 @@
         }
       }
     },
-    "%@ Check that GitHub CLI is signed in with gh auth status, then try again." : {},
     "%@ Try again, or quit and reopen Hammertime if it keeps failing." : {},
     "%@ daily target" : {},
+    "%@ merged" : {},
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -136,6 +136,7 @@
       }
     },
     "%lld" : {},
+    "%lld PRs" : {},
     "%lld a day · %lld a week · %lld a month" : {
       "localizations" : {
         "en" : {
@@ -192,6 +193,7 @@
     },
     "/ %@" : {},
     "02" : {},
+    "1 PR" : {},
     "@%@" : {},
     "A daily goal, with weekly and monthly totals." : {},
     "Account settings" : {},
@@ -298,6 +300,7 @@
     "Open Hammertime" : {},
     "Open at login" : {},
     "Open on GitHub" : {},
+    "Opens account settings" : {},
     "Other" : {},
     "PRs" : {},
     "Paste it on GitHub and approve GitHub CLI" : {},
@@ -375,10 +378,9 @@
     "Workspace" : {},
     "Yesterday" : {},
     "You signed in to a different account. Reconnect @%@, or add it as a new connection." : {},
-    "^[%lld PR](inflect: true)" : {},
-    "^[%lld PR](inflect: true) merged" : {},
     "^[%lld account](inflect: true)" : {},
     "^[%lld repository](inflect: true)" : {},
+    "you · %@" : {},
     "−%@" : {},
     "⌘%lld" : {}
   },

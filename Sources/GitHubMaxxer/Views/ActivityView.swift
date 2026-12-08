@@ -248,7 +248,7 @@ struct ActivityView: View {
           }
         }
       }
-      .animation(.bouncy, value: model.now)
+      .animation(reduceMotion ? nil : .bouncy, value: model.now)
     }
   }
 
@@ -353,10 +353,6 @@ private func padded(_ value: Int) -> String {
 
 private func dayLabel(_ date: Date) -> String {
   date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-}
-
-private func pullCount(_ count: Int) -> String {
-  String(inflecting: "^[\(count) PR](inflect: true)")
 }
 
 private struct TallyLayout: Layout {

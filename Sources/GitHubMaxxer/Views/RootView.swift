@@ -316,7 +316,8 @@ private struct SidebarFooter: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .background(.bar)
     .help("Account settings")
-    .accessibilityLabel("Account settings")
+    .accessibilityHint("Opens account settings")
   }
 }

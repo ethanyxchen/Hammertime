@@ -6,9 +6,10 @@ extension Image {
 }
 
 extension NSImage {
+  @MainActor public static let mark = Bundle.module.image(forResource: "Mark")!
+    .withSymbolConfiguration(NSImage.SymbolConfiguration(textStyle: .body, scale: .large))!
+
   @MainActor public static let attentionMark: NSImage = {
-    let mark = Bundle.module.image(forResource: "Mark")!
-      .withSymbolConfiguration(NSImage.SymbolConfiguration(textStyle: .body, scale: .large))!
     let image = NSImage(size: mark.size, flipped: false) { bounds in
       mark.draw(in: bounds)
       let diameter = bounds.height / 3

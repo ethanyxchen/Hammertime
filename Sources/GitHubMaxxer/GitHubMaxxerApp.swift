@@ -96,7 +96,7 @@ private struct MenuBarLabel: View {
       } else if model.isReached(.day) {
         Image(systemName: "checkmark.circle.fill")
       } else {
-        Image.mark
+        Image(nsImage: .mark)
       }
       Text(model.countsOnly ? "\(today.count)" : "\(today.count)/\(today.target)")
     }
@@ -142,8 +142,7 @@ private struct MenuBarView: View {
       ForEach(model.workspaces, id: \.self) { workspace in
         let progress = model.progress(for: .day, filter: workspace)
         if model.countsOnly {
-          let merged = String(inflecting: "^[\(progress.count) PR](inflect: true)")
-          Text("\(model.title(for: workspace)): \(merged)")
+          Text("\(model.title(for: workspace)): \(pullCount(progress.count))")
         } else {
           Text("\(model.title(for: workspace)): \(progress.count) / \(progress.target) PRs")
         }
