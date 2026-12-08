@@ -184,6 +184,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var smash: ScreenSmash?
   private var notifier: NoticeNotifier?
 
+  func applicationWillFinishLaunching(_ notification: Notification) {
+    DockIcon.apply()
+  }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
     banner = MergeBanner(model: model)
     smash = ScreenSmash(model: model)
