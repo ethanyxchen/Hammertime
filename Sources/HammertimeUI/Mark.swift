@@ -6,8 +6,35 @@ extension Image {
 }
 
 extension NSImage {
-  @MainActor public static let mark = Bundle.module.image(forResource: "Mark")!
-    .withSymbolConfiguration(NSImage.SymbolConfiguration(textStyle: .body, scale: .large))!
+  private static let menuBarHeight: CGFloat = 18
+
+  @MainActor public static let mark: NSImage = {
+    let symbol = Bundle.module.image(forResource: "Mark")!
+      .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 64, weight: .regular))!
+    let glyph = trimmed(symbol.cgImage(forProposedRect: nil, context: nil, hints: nil)!)
+    let aspect = CGFloat(glyph.width) / CGFloat(glyph.height)
+    let image = NSImage(
+      cgImage: glyph, size: NSSize(width: menuBarHeight * aspect, height: menuBarHeight))
+    image.isTemplate = true
+    return image
+  }()
+
+  private static func trimmed(_ image: CGImage) -> CGImage {
+    let width = image.width
+    let height = image.height
+    let context = CGContext(
+      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue)!
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    let alpha = context.data!.assumingMemoryBound(to: UInt8.self)
+    var bounds = CGRect.null
+    for row in 0..<height {
+      for column in 0..<width where alpha[row * width + column] > 0 {
+        bounds = bounds.union(CGRect(x: column, y: row, width: 1, height: 1))
+      }
+    }
+    return image.cropping(to: bounds) ?? image
+  }
 
   @MainActor public static let attentionMark: NSImage = {
     let image = NSImage(size: mark.size, flipped: false) { bounds in
