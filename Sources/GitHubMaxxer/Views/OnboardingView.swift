@@ -68,14 +68,14 @@ private struct Welcome: View {
       VStack(spacing: 9) {
         Text("Keep track of what you merge")
           .font(.system(size: 26, weight: .semibold))
-        Text(
-          "Follow the pull requests you merge,\nacross your personal projects and work repositories."
-        )
-        .foregroundStyle(.secondary)
-        .lineSpacing(4)
+        Text("Count the pull requests you merge, across personal and work repositories.")
+          .foregroundStyle(.secondary)
       }
-      ConnectionDetails(connector: connector, alignment: .center)
-        .frame(maxWidth: 440)
+      ConnectionDetails(connector: connector, alignment: .center) {
+        Text("Connects the account GitHub CLI is signed in to. Credentials stay in Keychain.")
+          .font(.callout).foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: 520)
       VStack(spacing: 12) {
         Button("Connect GitHub") {
           connector.connect(model, replacing: nil, done: model.advanceOnboarding)

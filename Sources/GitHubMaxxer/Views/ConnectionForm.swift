@@ -35,9 +35,10 @@ final class Connector {
   }
 }
 
-struct ConnectionDetails: View {
+struct ConnectionDetails<Explanation: View>: View {
   let connector: Connector
   var alignment = HorizontalAlignment.leading
+  @ViewBuilder let explanation: Explanation
   private let appBecameActive = NotificationCenter.default.publisher(
     for: NSApplication.didBecomeActiveNotification)
 
@@ -52,14 +53,8 @@ struct ConnectionDetails: View {
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
       } else {
-        Text(
-          "Hammertime will link the GitHub account that GitHub CLI is signed in to, with the same permissions. To link a different account, run gh auth login first."
-        )
-        .font(.callout).foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
+        explanation
       }
-      Label("Credentials stay in Keychain.", systemImage: "lock")
-        .font(.caption).foregroundStyle(.secondary)
       if let error = connector.error {
         Label(error, systemImage: "exclamationmark.circle")
           .foregroundStyle(.red).font(.callout)
@@ -102,7 +97,15 @@ struct ConnectionForm: View {
             .foregroundStyle(.secondary).font(.callout)
         }
       }
-      ConnectionDetails(connector: connector)
+      ConnectionDetails(connector: connector) {
+        Text(
+          "Hammertime will link the GitHub account that GitHub CLI is signed in to, with the same permissions. To link a different account, run gh auth login first."
+        )
+        .font(.callout).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        Label("Credentials stay in Keychain.", systemImage: "lock")
+          .font(.caption).foregroundStyle(.secondary)
+      }
       Divider()
       HStack {
         ConnectionProgress(connector: connector)
