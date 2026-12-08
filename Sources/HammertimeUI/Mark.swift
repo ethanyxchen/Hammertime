@@ -6,15 +6,17 @@ extension Image {
 }
 
 extension NSImage {
-  private static let menuBarHeight: CGFloat = 18
+  private static let menuBarSize = NSSize(width: 18, height: 18)
+  private static let menuBarGlyph = NSRect(x: 0.4, y: 2.4, width: 17.2, height: 15.6)
 
   @MainActor public static let mark: NSImage = {
     let symbol = Bundle.module.image(forResource: "Mark")!
       .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 64, weight: .regular))!
     let glyph = trimmed(symbol.cgImage(forProposedRect: nil, context: nil, hints: nil)!)
-    let aspect = CGFloat(glyph.width) / CGFloat(glyph.height)
-    let image = NSImage(
-      cgImage: glyph, size: NSSize(width: menuBarHeight * aspect, height: menuBarHeight))
+    let image = NSImage(size: menuBarSize, flipped: false) { _ in
+      NSGraphicsContext.current?.cgContext.draw(glyph, in: menuBarGlyph)
+      return true
+    }
     image.isTemplate = true
     return image
   }()
