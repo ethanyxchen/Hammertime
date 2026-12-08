@@ -212,13 +212,11 @@ struct RootView: View {
   @State private var newName = ""
   @State private var showsShortcuts = false
   @State private var search = ""
-  @AppStorage(LoginItem.offeredKey) private var hasOfferedLoginItem = false
 
   var body: some View {
     Group {
-      if model.isWelcoming {
-        WelcomeView { model.connectionDraft = ConnectionDraft() }
-          .toolbar(removing: .title)
+      if model.isOnboarding {
+        OnboardingView().toolbar(removing: .title)
       } else {
         navigation
           .disabled(model.settingsPane != nil)
@@ -227,7 +225,7 @@ struct RootView: View {
     }
     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     .overlay {
-      if let pane = model.settingsPane {
+      if let pane = model.settingsPane, !model.isOnboarding {
         SettingsPanel(pane: pane) { model.connectionDraft = ConnectionDraft(existing: $0) }
       }
     }
@@ -238,7 +236,7 @@ struct RootView: View {
         if draft.signsIn, let connection = draft.existing {
           SignInSheet(connection: connection)
         } else {
-          ConnectionSheet(existing: draft.existing)
+          ConnectionForm(existing: draft.existing) { model.connectionDraft = nil }
         }
       }
       .environment(model)
@@ -259,28 +257,14 @@ struct RootView: View {
     } message: {
       Text("The new name only appears in Hammertime.")
     }
-    .alert(
-      "Open Hammertime at login?",
-      isPresented: Binding(
-        get: {
-          !hasOfferedLoginItem && !model.isWelcoming && !model.isPreview && !LoginItem.isEnabled
-        },
-        set: { if !$0 { hasOfferedLoginItem = true } })
-    ) {
-      Button("Open at Login") { LoginItem.setEnabled(true) }
-        .keyboardShortcut(.defaultAction)
-      Button("Not Now", role: .cancel) {}
-    } message: {
-      Text("You can change this anytime in Settings.")
-    }
     .onChange(of: model.activities) { _, activities in
       if case .activity(let filter) = model.destination, !activities.contains(filter) {
         model.destination = .activity(.all)
       }
     }
     .onChange(of: appearsActive, initial: true) { _, active in model.setFocused(active) }
-    .onChange(of: model.isWelcoming) { _, welcoming in
-      if welcoming { model.settingsPane = nil }
+    .onChange(of: model.isOnboarding) { _, onboarding in
+      if onboarding { model.settingsPane = nil }
     }
     .onDisappear {
       model.setFocused(false)
@@ -550,32 +534,5 @@ private struct SidebarFooter: View {
     .accessibilityLabel("Settings")
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .background(Palette.sidebar)
-  }
-}
-
-private struct WelcomeView: View {
-  let connect: () -> Void
-
-  var body: some View {
-    VStack(spacing: 22) {
-      Image(nsImage: Bundle.main.image(forResource: "Hammer")!)
-        .resizable()
-        .frame(width: 96, height: 96)
-      VStack(spacing: 9) {
-        Text("Keep track of what you merge")
-          .font(.system(size: 26, weight: .semibold))
-        Text(
-          "Set your PR targets and follow your GitHub activity,\nacross your personal projects and work repositories."
-        )
-        .foregroundStyle(.secondary).multilineTextAlignment(.center)
-        .lineSpacing(4)
-      }
-      Button("Connect GitHub", action: connect)
-        .buttonStyle(.prominent).controlSize(.large)
-      Label("Your credentials stay in macOS Keychain", systemImage: "lock")
-        .font(.caption).foregroundStyle(.secondary)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .padding(40)
   }
 }

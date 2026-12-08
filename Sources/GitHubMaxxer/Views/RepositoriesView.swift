@@ -87,14 +87,14 @@ struct RepositoriesView: View {
               $0.name.localizedStandardCompare($1.name) == .orderedAscending
             }
           ) { repository in
-            Toggle(isOn: repositoryBinding(repository, account: account)) {
-              HStack {
+            HStack {
+              Toggle(isOn: repositoryBinding(repository, account: account)) {
                 Text(repository.name).lineLimit(1)
-                Spacer()
-                Text(repository.isPrivate ? "Private" : "Public").foregroundStyle(.secondary)
               }
+              .toggleStyle(.checkbox)
+              Spacer()
+              Text(repository.isPrivate ? "Private" : "Public").foregroundStyle(.secondary)
             }
-            .toggleStyle(.checkbox)
           }
         }
         .padding(.leading, 28)
