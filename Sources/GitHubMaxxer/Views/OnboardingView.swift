@@ -5,6 +5,7 @@ import UserNotifications
 
 struct OnboardingView: View {
   @Environment(AppModel.self) private var model
+  @State private var opensAtLogin = true
 
   var body: some View {
     let step = model.onboarding ?? .menuBar
@@ -15,7 +16,7 @@ struct OnboardingView: View {
         case .connect: ConnectionForm(existing: nil, done: model.advanceOnboarding)
         case .counting: Counting()
         case .style: CountingStyle()
-        case .loop: StayInTheLoop()
+        case .loop: StayInTheLoop(opensAtLogin: $opensAtLogin)
         case .menuBar: MenuBarIntroduction()
         }
       }
@@ -43,7 +44,9 @@ struct OnboardingView: View {
       .accessibilityLabel("Step \(steps.firstIndex(of: step).map { $0 + 1 } ?? 0) of \(steps.count)")
       Spacer()
       Button(step == .menuBar ? "Finish" : "Continue") {
-        if step == .style, !model.isPreview { LoginItem.setEnabled(true) }
+        if step == .loop, !model.isPreview, opensAtLogin != LoginItem.isEnabled {
+          LoginItem.setEnabled(opensAtLogin)
+        }
         model.advanceOnboarding()
       }
       .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
@@ -166,7 +169,7 @@ private struct StyleCard: View {
 private struct StayInTheLoop: View {
   @Environment(AppModel.self) private var model
   @Environment(\.appearsActive) private var appearsActive
-  @State private var opensAtLogin = false
+  @Binding var opensAtLogin: Bool
   @State private var notifies = false
 
   var body: some View {
@@ -175,14 +178,7 @@ private struct StayInTheLoop: View {
         title: "Stay in the loop",
         detail: "Hammertime works quietly in the background. You can change these anytime in Settings.")
       SettingsSection("Background") {
-        SettingsToggle(
-          "Open at login",
-          isOn: Binding(
-            get: { opensAtLogin },
-            set: {
-              LoginItem.setEnabled($0)
-              opensAtLogin = LoginItem.isEnabled
-            }))
+        SettingsToggle("Open at login", isOn: $opensAtLogin)
         SettingsToggle(
           "Notify me when an account needs attention",
           isOn: Binding(get: { notifies }, set: setNotifies))
@@ -193,7 +189,6 @@ private struct StayInTheLoop: View {
     }
     .frame(maxWidth: 520)
     .task(id: appearsActive) {
-      opensAtLogin = LoginItem.isEnabled
       notifies =
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         == .authorized
