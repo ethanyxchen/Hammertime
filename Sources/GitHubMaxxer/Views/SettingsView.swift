@@ -105,6 +105,7 @@ private struct SettingsView: View {
   @AppStorage(Soundtrack.mutedKey) private var isSlamSoundMuted = false
   @Environment(\.appearsActive) private var appearsActive
   @State private var opensAtLogin = false
+  @AppStorage(DockIcon.shownKey) private var showsDockIcon = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 24) {
@@ -221,7 +222,7 @@ private struct SettingsView: View {
   }
 
   @ViewBuilder private var app: some View {
-    SettingsSection("Startup and sync") {
+    SettingsSection("System") {
       SettingsToggle(
         "Open at login",
         isOn: Binding(
@@ -232,6 +233,9 @@ private struct SettingsView: View {
           })
       )
       .disabled(model.isPreview)
+      SettingsToggle(
+        "Show in Dock",
+        isOn: Binding(get: { showsDockIcon }, set: { DockIcon.show($0) }))
       SettingsToggle(
         "Sync settings with GitHub",
         isOn: Binding(get: { model.syncsSettings }, set: { model.setSyncsSettings($0) })
