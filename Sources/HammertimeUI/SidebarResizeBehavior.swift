@@ -1,24 +1,28 @@
 import AppKit
 import SwiftUI
 
-struct SidebarResizeBehavior: NSViewRepresentable {
-  var minimumWidthWithSidebar: CGFloat
+public struct SidebarResizeBehavior: NSViewRepresentable {
+  let minimumWidthWithSidebar: CGFloat
 
-  func makeNSView(context: Context) -> ConfigurationView { ConfigurationView() }
+  public init(minimumWidthWithSidebar: CGFloat) {
+    self.minimumWidthWithSidebar = minimumWidthWithSidebar
+  }
 
-  func updateNSView(_ nsView: ConfigurationView, context: Context) {
+  public func makeNSView(context: Context) -> ConfigurationView { ConfigurationView() }
+
+  public func updateNSView(_ nsView: ConfigurationView, context: Context) {
     nsView.minimumWidthWithSidebar = minimumWidthWithSidebar
     nsView.configure()
   }
 
-  final class ConfigurationView: NSView {
+  public final class ConfigurationView: NSView {
     var minimumWidthWithSidebar: CGFloat = 0 {
       didSet { minimumWidth?.constant = minimumWidthWithSidebar }
     }
     private var observation: NSKeyValueObservation?
     private var minimumWidth: NSLayoutConstraint?
 
-    override func viewWillMove(toWindow newWindow: NSWindow?) {
+    public override func viewWillMove(toWindow newWindow: NSWindow?) {
       super.viewWillMove(toWindow: newWindow)
       guard newWindow !== window else { return }
       observation?.invalidate()
@@ -27,7 +31,7 @@ struct SidebarResizeBehavior: NSViewRepresentable {
       minimumWidth = nil
     }
 
-    override func viewDidMoveToWindow() {
+    public override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       configure()
     }

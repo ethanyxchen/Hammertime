@@ -12,10 +12,16 @@ let package = Package(
   ],
   targets: [
     .target(name: "GitHubMaxxerCore"),
+    .target(
+      name: "HammertimeUI",
+      resources: [.process("Colours.xcassets"), .process("Symbols.xcassets")]),
     .executableTarget(
       name: "GitHubMaxxer",
-      dependencies: ["GitHubMaxxerCore", .product(name: "Sparkle", package: "Sparkle")],
+      dependencies: [
+        "GitHubMaxxerCore", "HammertimeUI", .product(name: "Sparkle", package: "Sparkle"),
+      ],
       exclude: ["Resources"]),
-    .testTarget(name: "GitHubMaxxerTests", dependencies: ["GitHubMaxxerCore", "GitHubMaxxer"]),
+    .testTarget(
+      name: "GitHubMaxxerTests", dependencies: ["GitHubMaxxerCore", "GitHubMaxxer", "HammertimeUI"]),
   ]
 )

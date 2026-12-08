@@ -1,5 +1,6 @@
 import AppKit
 import GitHubMaxxerCore
+import HammertimeUI
 import SwiftUI
 import os
 
@@ -119,6 +120,7 @@ private struct BannerStage: View {
   let dismiss: () -> Void
   @Environment(AppModel.self) private var model
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isHovering = false
 
   private static let offstage = MergeBanner.card.width + MergeBanner.margin
@@ -135,31 +137,32 @@ private struct BannerStage: View {
             .overlay(alignment: .topLeading) {
               Button("Close", systemImage: "xmark", action: dismiss)
                 .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(Palette.secondary)
-                .frame(width: 20, height: 20)
-                .background(Palette.panel, in: .circle)
-                .overlay { Circle().strokeBorder(Palette.rule) }
-                .offset(x: -7, y: -7)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .controlSize(.mini)
+                .help("Close")
+                .offset(x: -Spacing.small, y: -Spacing.small)
                 .opacity(isHovering ? 1 : 0)
             }
             .onHover { isHovering = $0 }
             .position(
               x: MergeBanner.stage.width / 2, y: MergeBanner.stage.height * Slam.impactHeight
             )
-            .offset(x: Self.offstage * (1 - UnitCurve.easeOut.value(at: time / Slam.settle)))
+            .offset(
+              x: reduceMotion
+                ? 0 : Self.offstage * (1 - UnitCurve.easeOut.value(at: time / Slam.settle)))
+            .opacity(reduceMotion ? min(time / Slam.settle, 1) : 1)
         }
         .transition(
           .asymmetric(
             insertion: .identity,
-            removal: .offset(x: Self.offstage).combined(with: .opacity)))
+            removal: reduceMotion ? .opacity : .offset(x: Self.offstage).combined(with: .opacity)))
         HammerSwing(slam: model.hammer(for: banner), overscan: MergeBanner.overscan)
           .transition(.identity)
       }
     }
     .frame(width: MergeBanner.stage.width, height: MergeBanner.stage.height)
-    .animation(.easeIn(duration: MergeBanner.exit), value: model.banner == nil)
+    .animation(.smooth(duration: MergeBanner.exit), value: model.banner == nil)
   }
 }
 
@@ -169,18 +172,18 @@ private struct BannerCard: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: Spacing.medium) {
       Image(
         nsImage: repository.flatMap { model.icons[$0.id] }
           ?? NSApplication.shared.applicationIconImage
       )
       .resizable()
       .frame(width: 34, height: 34)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
-        HStack(spacing: 8) {
-          Text(detail).font(.system(size: 11, design: .monospaced))
-            .foregroundStyle(Palette.secondary)
+      VStack(alignment: .leading, spacing: Spacing.xxSmall) {
+        Text(title).font(.headline)
+        HStack(spacing: Spacing.small) {
+          Text(detail).font(.subheadline)
+            .foregroundStyle(.secondary)
           if model.showsLineChanges {
             LineChanges(
               additions: pulls.map(\.additions).reduce(0, +),
@@ -189,15 +192,15 @@ private struct BannerCard: View {
         }
       }
       .lineLimit(1)
-      Spacer(minLength: 8)
+      Spacer(minLength: Spacing.small)
       MergedStamp(landing: landing).frame(height: 24)
     }
-    .padding(.horizontal, 14)
+    .padding(.horizontal, Spacing.medium)
     .frame(width: MergeBanner.card.width, height: MergeBanner.card.height)
-    .background(Palette.panel, in: .rect(cornerRadius: 18))
-    .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.rule) }
-    .overlay { HammerShatter(landing: landing).clipShape(.rect(cornerRadius: 18)) }
-    .contentShape(.rect(cornerRadius: 18))
+    .background(.background, in: .rect(cornerRadius: Radius.xLarge))
+    .overlay { RoundedRectangle(cornerRadius: Radius.xLarge).strokeBorder(.separator) }
+    .overlay { HammerShatter(landing: landing).clipShape(.rect(cornerRadius: Radius.xLarge)) }
+    .contentShape(.rect(cornerRadius: Radius.xLarge))
     .accessibilityElement(children: .combine)
   }
 
@@ -206,7 +209,8 @@ private struct BannerCard: View {
   }
 
   private var title: String {
-    pulls.count == 1 ? pulls[0].title : "\(pulls.count) PRs merged"
+    pulls.count == 1
+      ? pulls[0].title : String(inflecting: "^[\(pulls.count) PR](inflect: true) merged")
   }
 
   private var detail: String {
@@ -214,23 +218,5 @@ private struct BannerCard: View {
       return Set(pulls.map(\.repository.name)).sorted().joined(separator: ", ")
     }
     return "#\(String(pulls[0].number)) · \(pulls[0].repository.name)"
-  }
-}
-
-extension NSPanel {
-  static func overlay(frame: CGRect, level: NSWindow.Level) -> NSPanel {
-    let panel = NSPanel(
-      contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
-      defer: false)
-    panel.level = level
-    panel.collectionBehavior = [
-      .canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle,
-    ]
-    panel.isOpaque = false
-    panel.backgroundColor = .clear
-    panel.hasShadow = false
-    panel.hidesOnDeactivate = false
-    panel.canHide = false
-    return panel
   }
 }

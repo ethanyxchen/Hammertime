@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GitHubMaxxerCore
+import HammertimeUI
 import Observation
 import os
 
@@ -84,16 +85,9 @@ extension Landing {
   }
 }
 
-enum WorkspaceColour: String, CaseIterable, Codable, Identifiable {
-  case terracotta, ochre, plum, slate, rosewood, umber
-
-  var id: String { rawValue }
-  var title: String { rawValue.capitalized }
-}
-
 struct Workspace: Codable, Equatable {
   var goals = Goals()
-  var colour = WorkspaceColour.terracotta
+  var colour = Swatch.terracotta
 }
 
 struct Workspaces: Codable, Equatable {
@@ -120,9 +114,9 @@ struct Workspaces: Codable, Equatable {
     }
   }
 
-  var unusedColour: WorkspaceColour {
+  var unusedColour: Swatch {
     let used = [personal.colour] + organizations.values.map(\.colour)
-    return WorkspaceColour.allCases.min { colour, other in
+    return Swatch.allCases.min { colour, other in
       used.count { $0 == colour } < used.count { $0 == other }
     }!
   }
@@ -185,7 +179,7 @@ extension Bool: Mergeable {}
 extension String: Mergeable {}
 extension Array: Mergeable where Element: Equatable {}
 extension Goals: Mergeable {}
-extension WorkspaceColour: Mergeable {}
+extension Swatch: Mergeable {}
 extension RepositoryScope: Mergeable {}
 
 extension Dictionary: Mergeable where Value: Mergeable {
@@ -269,8 +263,9 @@ extension SavedState {
 @Observable
 final class AppModel {
   var destination: Destination = .activity(.all)
-  var settingsPane: SettingsPane?
+  var settingsPane = SettingsPane.tracking
   var connectionDraft: ConnectionDraft?
+  var renamingOrganization: String?
   private(set) var onboarding: OnboardingStep? = .connect
   private(set) var connections: [AccountConnection] = [] {
     didSet { roster = Roster(connections) }
@@ -329,7 +324,7 @@ final class AppModel {
         syncsSettings = state.syncsSettings
       } catch {
         storageNotice = Notice(
-          id: "storage", title: "Saved activity couldn't be loaded",
+          id: "storage", title: String(localized: "Saved activity couldn't be loaded"),
           detail: error.localizedDescription)
       }
     }
@@ -418,7 +413,7 @@ final class AppModel {
     }
   }
 
-  func colour(for filter: ActivityFilter) -> WorkspaceColour? {
+  func colour(for filter: ActivityFilter) -> Swatch? {
     workspaceSettings[filter]?.colour
   }
 
@@ -446,7 +441,7 @@ final class AppModel {
     persist()
   }
 
-  func setColour(_ colour: WorkspaceColour, for filter: ActivityFilter) {
+  func setColour(_ colour: Swatch, for filter: ActivityFilter) {
     workspaceSettings[filter]?.colour = colour
     persist()
   }
@@ -501,12 +496,17 @@ final class AppModel {
   }
 
   func show(_ notice: Notice) {
-    guard let id = notice.signIn else {
+    guard let draft = signInDraft(for: notice) else {
       settingsPane = .accounts
       return
     }
-    connectionDraft = ConnectionDraft(
-      existing: connections.first { $0.id == id }, signsIn: true)
+    connectionDraft = draft
+  }
+
+  func signInDraft(for notice: Notice) -> ConnectionDraft? {
+    notice.signIn.map { id in
+      ConnectionDraft(existing: connections.first { $0.id == id }, signsIn: true)
+    }
   }
 
   private func notices(for account: AccountConnection) -> [Notice] {
@@ -524,8 +524,10 @@ final class AppModel {
       notices.append(
         Notice(
           id: "hidden-\(account.id)",
-          title: "Hammertime can't see \(unseen.formatted())",
-          detail: "Sign in again and authorize \(unseen.count == 1 ? "it" : "them") on GitHub.",
+          title: String(localized: "Hammertime can't see \(unseen.formatted())"),
+          detail: unseen.count == 1
+            ? String(localized: "Sign in again and authorize it on GitHub.")
+            : String(localized: "Sign in again and authorize them on GitHub."),
           signIn: account.id))
     }
     return notices
@@ -856,7 +858,7 @@ final class AppModel {
       save()
     } catch {
       syncNotice = Notice(
-        id: "sync", title: "Settings couldn't sync with GitHub",
+        id: "sync", title: String(localized: "Settings couldn't sync with GitHub"),
         detail: error.localizedDescription, signIn: Self.needsSignIn(error) ? primary.id : nil)
     }
   }
@@ -923,7 +925,10 @@ final class AppModel {
 private enum SyncError: LocalizedError {
   case gistAccess
   var errorDescription: String? {
-    "Hammertime needs gist access to keep your settings in step across your Macs."
+    String(
+      localized:
+        "Hammertime needs gist access to keep your settings in step across your Macs."
+    )
   }
 }
 
@@ -932,9 +937,15 @@ private enum ConnectionError: LocalizedError {
   case busy
   var errorDescription: String? {
     switch self {
-    case .busy: "Another GitHub connection is loading. Wait for it to finish, then try again."
+    case .busy:
+      String(
+        localized:
+          "Another GitHub connection is loading. Wait for it to finish, then try again."
+      )
     case .wrongAccount(let login):
-      "You signed in to a different account. Reconnect @\(login), or add it as a new connection."
+      String(
+        localized:
+          "You signed in to a different account. Reconnect @\(login), or add it as a new connection.")
     }
   }
 }

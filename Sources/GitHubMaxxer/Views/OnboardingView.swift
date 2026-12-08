@@ -1,5 +1,6 @@
 import AppKit
 import GitHubMaxxerCore
+import HammertimeUI
 import SwiftUI
 
 struct OnboardingView: View {
@@ -17,10 +18,10 @@ struct OnboardingView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .padding(40)
+      .padding(Spacing.xxLarge)
       if step > .connect {
         Divider()
-        footer(step).padding(.horizontal, 24).padding(.vertical, 16)
+        footer(step).padding(.horizontal, Spacing.xLarge).padding(.vertical, Spacing.large)
       }
     }
   }
@@ -36,7 +37,7 @@ struct OnboardingView: View {
         }
         model.advanceOnboarding()
       }
-      .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
+      .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
       .disabled(model.onboarding == nil)
     }
   }
@@ -47,7 +48,7 @@ private struct StepHeader: View {
   let detail: String
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: Spacing.xSmall) {
       Text(title).font(.title2.weight(.semibold))
       Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
@@ -60,13 +61,14 @@ private struct Welcome: View {
   @State private var connector = Connector()
 
   var body: some View {
-    VStack(spacing: 22) {
+    VStack(spacing: Spacing.xLarge) {
       Image(nsImage: Bundle.main.image(forResource: "Hammer")!)
         .resizable()
         .frame(width: 96, height: 96)
-      VStack(spacing: 9) {
+        .accessibilityHidden(true)
+      VStack(spacing: Spacing.small) {
         Text("Hammertime")
-          .font(.system(size: 26, weight: .semibold))
+          .font(.largeTitle.weight(.semibold))
         Text("Count the pull requests you merge.")
           .foregroundStyle(.secondary)
       }
@@ -75,11 +77,11 @@ private struct Welcome: View {
           .foregroundStyle(.secondary)
       }
       .frame(maxWidth: 520)
-      VStack(spacing: 12) {
+      VStack(spacing: Spacing.medium) {
         Button("Connect GitHub") {
           connector.connect(model, replacing: nil, done: model.advanceOnboarding)
         }
-        .buttonStyle(.prominent).controlSize(.large).keyboardShortcut(.defaultAction)
+        .buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
         .disabled(!connector.canConnect)
         ConnectionProgress(connector: connector)
       }
@@ -90,21 +92,17 @@ private struct Welcome: View {
 
 private struct Counting: View {
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
+    VStack(alignment: .leading, spacing: Spacing.large) {
       StepHeader(
-        title: "What counts",
-        detail:
-          "Hammertime picked the accounts you've merged into recently. Change what counts, and how, anytime in Settings."
+        title: String(localized: "What counts"),
+        detail: String(
+          localized:
+            "Hammertime picked the accounts you've merged into recently. Change what counts, and how, anytime in Settings."
+        )
       )
-      HStack(alignment: .top, spacing: 24) {
-        RepositoriesView(search: "")
-          .scrollContentBackground(.hidden)
-          .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
-        ScrollView {
-          CountingStyle()
-        }
-        .scrollIndicators(.never)
-        .frame(width: 300)
+      HStack(alignment: .top, spacing: Spacing.xLarge) {
+        RepositoriesView(search: "").listStyle(.bordered)
+        CountingStyle().frame(width: 320)
       }
     }
   }
@@ -114,63 +112,33 @@ private struct CountingStyle: View {
   @Environment(AppModel.self) private var model
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      SettingsSection("Sync") {
-        SettingsToggle(
+    Form {
+      Section {
+        Toggle(
           "Sync settings across Macs with a private gist",
           isOn: Binding(get: { model.syncsSettings }, set: { model.setSyncsSettings($0) }))
       }
-      .padding(.bottom, 8)
-      Text("How to count").font(.headline)
-      StyleCard(
-        title: "Counts", detail: "Just the number of PRs you merge.",
-        symbol: "number", isSelected: model.countsOnly
-      ) { model.setCountsOnly(true) }
-      StyleCard(
-        title: "Targets", detail: "A daily goal, with weekly and monthly totals.",
-        symbol: "target", isSelected: !model.countsOnly
-      ) { model.setCountsOnly(false) }
-      if !model.countsOnly {
-        SettingsSection("Daily targets") {
-          ForEach(model.workspaces, id: \.self) { TargetRow(workspace: $0) }
-          LabeledContent(ActivityFilter.all.title) {
-            let total = model.goals(for: .all)
-            Text("\(total.daily) a day · \(total.weekly) a week · \(total.monthly) a month")
-              .monospacedDigit()
-          }
+      Section {
+        Picker(
+          "How to count",
+          selection: Binding(get: { model.countsOnly }, set: { model.setCountsOnly($0) })
+        ) {
+          Text("Counts").tag(true)
+          Text("Targets").tag(false)
         }
-        .padding(.top, 8)
+        .pickerStyle(.radioGroup)
+      } footer: {
+        Text(
+          model.countsOnly
+            ? "Just the number of PRs you merge." : "A daily goal, with weekly and monthly totals."
+        )
+        .foregroundStyle(.secondary)
+      }
+      if !model.countsOnly {
+        Section("Daily targets") { TargetRows() }
       }
     }
-  }
-}
-
-private struct StyleCard: View {
-  let title: String
-  let detail: String
-  let symbol: String
-  let isSelected: Bool
-  let select: () -> Void
-
-  var body: some View {
-    Button(action: select) {
-      VStack(alignment: .leading, spacing: 8) {
-        Image(systemName: symbol).font(.title2)
-          .foregroundStyle(isSelected ? Palette.reached : .secondary)
-        Text(title).font(.headline)
-        Text(detail).font(.callout).foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .padding(16)
-      .frame(maxWidth: .infinity, alignment: .topLeading)
-      .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
-      .overlay(
-        RoundedRectangle(cornerRadius: 10)
-          .strokeBorder(isSelected ? Palette.reached : .clear, lineWidth: 2))
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .formStyle(.grouped)
   }
 }
 
@@ -185,27 +153,25 @@ private struct MenuBarIntroduction: View {
     let today = model.progress(for: .day)
     let capsule = MenuBarCapsule(
       count: model.countsOnly ? "\(today.count)" : "\(today.count)/\(today.target)")
-    VStack(spacing: 22) {
-      VStack(spacing: 10) {
+    VStack(spacing: Spacing.xLarge) {
+      VStack(spacing: Spacing.small) {
         Image(systemName: "arrow.up").font(.title2).foregroundStyle(.secondary)
+          .accessibilityHidden(true)
         capsule
           .background(ScreenAnchor(reference: anchor))
           .opacity(isFlying ? 0 : 1)
           .onTapGesture { fly(capsule) }
           .accessibilityHidden(true)
       }
-      VStack(spacing: 9) {
+      VStack(spacing: Spacing.small) {
         Text("Hammertime lives in your menu bar").font(.title2.weight(.semibold))
         Text(
-          "Look up for today's count. Click it for recent merges, or to open this window again,\nsince Hammertime has no Dock icon."
+          "Look up for today's count. Click it for recent merges, or to open this window again, since Hammertime has no Dock icon."
         )
-        .foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(4)
+        .foregroundStyle(.secondary).multilineTextAlignment(.center)
+        .frame(maxWidth: 440)
       }
-      SettingsSection("Background") {
-        SettingsToggle("Open at login", isOn: $opensAtLogin)
-      }
-      .frame(maxWidth: 440)
-      .padding(.top, 10)
+      Toggle("Open at login", isOn: $opensAtLogin).toggleStyle(.checkbox)
     }
     .task {
       guard (try? await Task.sleep(for: .seconds(0.6))) != nil else { return }
@@ -221,7 +187,7 @@ private struct MenuBarIntroduction: View {
     isFlying = true
     Task {
       try? await Task.sleep(for: .seconds(MenuBarFlight.duration + MenuBarFlight.landing))
-      withAnimation(.easeIn(duration: 0.4)) { isFlying = false }
+      withAnimation { isFlying = false }
     }
   }
 }
@@ -230,11 +196,11 @@ private struct MenuBarCapsule: View {
   let count: String
 
   var body: some View {
-    HStack(spacing: 5) {
-      Image(nsImage: .mark)
+    HStack(spacing: Spacing.xSmall) {
+      Image.mark
       Text(count).monospacedDigit()
     }
-    .padding(.horizontal, 10).padding(.vertical, 5)
+    .padding(.horizontal, Spacing.small).padding(.vertical, Spacing.xSmall)
     .background(.quaternary, in: .capsule)
   }
 }

@@ -57,17 +57,36 @@ enum CredentialError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .keychain(errSecInteractionNotAllowed), .keychain(errSecAuthFailed):
-      "Keychain access was denied. Click Refresh and allow Hammertime to use this connection."
+      String(
+        localized:
+          "Keychain access was denied. Click Refresh and allow Hammertime to use this connection."
+      )
     case .keychain(let status):
-      "Keychain could not access this connection (\(status)). Unlock your Mac or reconnect the account."
-    case .invalidData: "This connection's saved sign-in could not be read."
+      String(
+        localized:
+          "Keychain could not access this connection (\(status)). Unlock your Mac or reconnect the account."
+      )
+    case .invalidData:
+      String(
+        localized:
+          "This connection's saved sign-in could not be read. Reconnect the account in Settings."
+      )
     case .cliUnavailable:
-      "GitHub CLI was not found. Install it with brew install gh, then run gh auth login."
+      String(
+        localized:
+          "GitHub CLI was not found. Install it with brew install gh, then run gh auth login."
+      )
     case .cliNotAuthenticated:
-      "GitHub CLI is not signed in to github.com. Run gh auth login, then try again."
-    case .signInFailed(let reason): "GitHub CLI could not sign in. \(reason)"
+      String(
+        localized:
+          "GitHub CLI is not signed in to github.com. Run gh auth login, then try again."
+      )
+    case .signInFailed(let reason): String(localized: "GitHub CLI could not sign in. \(reason)")
     case .cliMissingAccount(let login):
-      "GitHub CLI isn't signed in as @\(login). Run gh auth login with that account, then try again."
+      String(
+        localized:
+          "GitHub CLI isn't signed in as @\(login). Run gh auth login with that account, then try again."
+      )
     }
   }
 }

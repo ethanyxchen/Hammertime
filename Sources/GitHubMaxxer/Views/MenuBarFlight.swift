@@ -1,4 +1,5 @@
 import AppKit
+import HammertimeUI
 import SwiftUI
 
 @MainActor
@@ -41,28 +42,6 @@ enum MenuBarFlight {
       self.panel = nil
     }
   }
-}
-
-struct ScreenAnchor: NSViewRepresentable {
-  @MainActor final class Reference {
-    fileprivate weak var view: NSView?
-
-    var frame: CGRect? {
-      view.flatMap { view in view.window?.convertToScreen(view.convert(view.bounds, to: nil)) }
-    }
-
-    var screen: NSScreen? { view?.window?.screen }
-  }
-
-  let reference: Reference
-
-  func makeNSView(context: Context) -> NSView {
-    let view = NSView()
-    reference.view = view
-    return view
-  }
-
-  func updateNSView(_ view: NSView, context: Context) {}
 }
 
 private struct Flight<Content: View>: View {
@@ -109,7 +88,7 @@ private struct Trajectory: ViewModifier, Animatable {
     content
       .scaleEffect((1 + (scale - 1) * t) * (1 + 0.3 * lift))
       .rotationEffect(.degrees(-14 * lift))
-      .shadow(color: .black.opacity(0.25 * lift), radius: 12 * lift, y: 6 * lift)
+      .shadow(color: Color.shade.opacity(0.25 * lift), radius: 12 * lift, y: 6 * lift)
       .position(position)
   }
 }

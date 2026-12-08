@@ -35,6 +35,8 @@ if [[ -n "${POSTHOG_PROJECT_TOKEN:-}" ]]; then
 fi
 cp Resources/AppIcon.icns "$app_bundle/Contents/Resources/AppIcon.icns"
 cp Sources/GitHubMaxxer/Resources/* "$app_bundle/Contents/Resources/"
+ditto "$binary_directory/Hammertime_HammertimeUI.bundle" "$app_bundle/Contents/Resources/Hammertime_HammertimeUI.bundle"
+xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$app_bundle/Contents/Resources"
 plutil -lint "$app_bundle/Contents/Info.plist"
 identity="${CODESIGN_IDENTITY:-Apple Development}"
 sparkle="$app_bundle/Contents/Frameworks/Sparkle.framework/Versions/B"

@@ -1,4 +1,5 @@
 import GitHubMaxxerCore
+import HammertimeUI
 import SwiftUI
 
 enum Destination: Hashable {
@@ -8,12 +9,8 @@ enum Destination: Hashable {
   var title: String {
     switch self {
     case .activity(let filter): filter.title
-    case .repositories: "Repositories"
+    case .repositories: String(localized: "Repositories")
     }
-  }
-
-  var background: Color? {
-    if case .activity = self { Palette.panel } else { nil }
   }
 
   var symbol: String {
@@ -55,152 +52,6 @@ extension View {
   func findable() -> some View { modifier(Findable()) }
 }
 
-private struct PageStack: NSViewRepresentable {
-  let key: Destination
-  let keys: [Destination]
-  let page: AnyView
-
-  final class Coordinator {
-    var hosts: [Destination: NSHostingView<AnyView>] = [:]
-  }
-
-  func makeCoordinator() -> Coordinator { Coordinator() }
-
-  func makeNSView(context: Context) -> PageContainer { PageContainer() }
-
-  func updateNSView(_ container: PageContainer, context: Context) {
-    for (other, host) in context.coordinator.hosts where other != key {
-      guard keys.contains(other) else {
-        host.removeFromSuperview()
-        context.coordinator.hosts[other] = nil
-        continue
-      }
-      host.isHidden = true
-    }
-    let host = context.coordinator.hosts[key] ?? host(in: container, context: context)
-    host.rootView = page
-    host.isHidden = false
-    container.fill = key.background
-    container.observeSidebar()
-    container.place(host)
-  }
-
-  private func host(in container: PageContainer, context: Context) -> NSHostingView<AnyView> {
-    let host = NSHostingView(rootView: page)
-    host.sizingOptions = []
-    container.addSubview(host)
-    context.coordinator.hosts[key] = host
-    return host
-  }
-}
-
-private final class PageContainer: NSView {
-  var fill: Color? {
-    didSet { if fill != oldValue { needsDisplay = true } }
-  }
-  private var pinnedWidth: CGFloat?
-  private var unpin: DispatchWorkItem?
-  private var observation: NSKeyValueObservation?
-
-  override init(frame: NSRect) {
-    super.init(frame: frame)
-    wantsLayer = true
-    clipsToBounds = true
-  }
-
-  required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-  override var wantsUpdateLayer: Bool { true }
-
-  override func updateLayer() {
-    effectiveAppearance.performAsCurrentDrawingAppearance {
-      layer?.backgroundColor = fill.map { NSColor($0).cgColor }
-    }
-  }
-
-  override func viewWillMove(toWindow newWindow: NSWindow?) {
-    super.viewWillMove(toWindow: newWindow)
-    guard newWindow !== window else { return }
-    observation?.invalidate()
-    observation = nil
-  }
-
-  override func viewDidMoveToWindow() {
-    super.viewDidMoveToWindow()
-    observeSidebar()
-  }
-
-  func observeSidebar() {
-    guard observation == nil, let sidebar = enclosingSplitView?.sidebarItem else { return }
-    observation = sidebar.observe(\.isCollapsed, options: [.new]) { [weak self] _, change in
-      guard let isCollapsed = change.newValue else { return }
-      MainActor.assumeIsolated { self?.sidebarWillToggle(isCollapsed: isCollapsed) }
-    }
-  }
-
-  private func sidebarWillToggle(isCollapsed: Bool) {
-    guard let splitView = enclosingSplitView, let sidebar = splitView.sidebarItem else { return }
-    pin(splitView.bounds.width - (isCollapsed ? 0 : sidebar.viewController.view.frame.width))
-  }
-
-  override func resizeSubviews(withOldSize oldSize: NSSize) {
-    if let pinnedWidth {
-      let remaining = abs(bounds.width - pinnedWidth)
-      if window?.inLiveResize == true || remaining < 0.5
-        || remaining > abs(oldSize.width - pinnedWidth)
-      {
-        self.pinnedWidth = nil
-      } else {
-        scheduleUnpin()
-      }
-    }
-    placeHosts()
-  }
-
-  func place(_ host: NSView) {
-    guard let pinnedWidth else {
-      host.frame = bounds
-      return
-    }
-    host.frame = NSRect(
-      x: bounds.maxX - pinnedWidth, y: bounds.minY, width: pinnedWidth, height: bounds.height)
-  }
-
-  private func placeHosts() {
-    for host in subviews where !host.isHidden { place(host) }
-  }
-
-  private func pin(_ width: CGFloat) {
-    unpin?.cancel()
-    guard window?.inLiveResize == false, width > 0, abs(width - bounds.width) >= 0.5 else {
-      pinnedWidth = nil
-      placeHosts()
-      return
-    }
-    pinnedWidth = width
-    placeHosts()
-    scheduleUnpin()
-  }
-
-  private func scheduleUnpin() {
-    unpin?.cancel()
-    let unpin = DispatchWorkItem { [weak self] in
-      guard let self, pinnedWidth != nil else { return }
-      pinnedWidth = nil
-      placeHosts()
-    }
-    self.unpin = unpin
-    DispatchQueue.main.asyncAfter(
-      deadline: .now() + NSAnimationContext.current.duration + 0.1, execute: unpin)
-  }
-}
-
-struct ConnectionDraft: Identifiable {
-  let id = UUID()
-  var existing: AccountConnection?
-  var signsIn = false
-}
-
 struct RootView: View {
   private static let minimumWidth: CGFloat = 860
   private static let sidebarWidth: CGFloat = 270
@@ -208,7 +59,6 @@ struct RootView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.appearsActive) private var appearsActive
-  @State private var renaming: String?
   @State private var newName = ""
   @State private var showsShortcuts = false
   @State private var search = ""
@@ -219,43 +69,33 @@ struct RootView: View {
         OnboardingView().toolbar(removing: .title)
       } else {
         navigation
-          .disabled(model.settingsPane != nil)
-          .accessibilityHidden(model.settingsPane != nil)
       }
     }
-    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     .overlay {
-      if let pane = model.settingsPane, !model.isOnboarding {
-        SettingsPanel(pane: pane) { model.connectionDraft = ConnectionDraft(existing: $0) }
-      }
+      HammerSlam(landing: model.landing, hammer: model.hammer(for: model.landing))
+        .ignoresSafeArea()
     }
-    .overlay { HammerSlam(landing: model.landing, hammer: model.hammer(for: model.landing))
-        .ignoresSafeArea() }
-    .sheet(item: Bindable(model).connectionDraft) { draft in
-      Group {
-        if draft.signsIn, let connection = draft.existing {
-          SignInSheet(connection: connection)
-        } else {
-          ConnectionForm(existing: draft.existing) { model.connectionDraft = nil }
-        }
-      }
-      .environment(model)
-    }
+    .connectionSheet(Bindable(model).connectionDraft)
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await model.refresh() } }
     }
     .alert(
-      "Rename \(renaming ?? "")",
-      isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+      "Rename \(model.renamingOrganization ?? "")",
+      isPresented: Binding(
+        get: { model.renamingOrganization != nil },
+        set: { if !$0 { model.renamingOrganization = nil } })
     ) {
       TextField("Name", text: $newName)
       Button("Rename") {
-        if let renaming { model.renameOrganization(renaming, to: newName) }
+        if let owner = model.renamingOrganization { model.renameOrganization(owner, to: newName) }
       }
       .keyboardShortcut(.defaultAction)
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("The new name only appears in Hammertime.")
+    }
+    .onChange(of: model.renamingOrganization) { _, owner in
+      if let owner { newName = model.displayName(for: owner) }
     }
     .onChange(of: model.activities) { _, activities in
       if case .activity(let filter) = model.destination, !activities.contains(filter) {
@@ -263,41 +103,32 @@ struct RootView: View {
       }
     }
     .onChange(of: appearsActive, initial: true) { _, active in model.setFocused(active) }
-    .onChange(of: model.isOnboarding) { _, onboarding in
-      if onboarding { model.settingsPane = nil }
-    }
-    .onDisappear {
-      model.setFocused(false)
-      model.settingsPane = nil
-    }
+    .onDisappear { model.setFocused(false) }
     .frame(minWidth: Self.minimumWidth, minHeight: 680)
   }
 
   private var navigation: some View {
     NavigationSplitView {
       List(selection: Bindable(model).destination) {
-        section("Activity") {
+        Section("Activity") {
           row(.activity(.all))
           if model.countsPersonal {
-            row(.activity(.personal)).contextMenu { colourMenu(.personal) }
+            row(.activity(.personal)).contextMenu { WorkspaceMenu(workspace: .personal) }
           }
           ForEach(model.sidebarOrganizations, id: \.self) { owner in
-            row(.activity(.organization(owner))).contextMenu { organizationMenu(owner) }
+            row(.activity(.organization(owner)))
+              .contextMenu { WorkspaceMenu(workspace: .organization(owner)) }
           }
         }
-        section("Manage") {
+        Section("Manage") {
           row(.repositories)
         }
       }
-      .scrollContentBackground(.hidden)
-      .background(Palette.sidebar)
       .background(
         SidebarResizeBehavior(minimumWidthWithSidebar: Self.minimumWidth + Self.sidebarWidth)
       )
       .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: Self.sidebarWidth)
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        SidebarFooter(isSelected: model.settingsPane != nil) { model.settingsPane = .accounts }
-      }
+      .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooter() }
     } detail: {
       VStack(spacing: 0) {
         if model.isPreview {
@@ -306,7 +137,7 @@ struct RootView: View {
             Text("Sample activity · no account connected").foregroundStyle(.secondary)
             Spacer()
           }
-          .font(.caption).padding(.horizontal, 24).padding(.vertical, 8)
+          .font(.caption).padding(.horizontal, Spacing.xLarge).padding(.vertical, Spacing.small)
           .background(.quaternary)
         }
         content.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -316,18 +147,13 @@ struct RootView: View {
       .toolbar {
         ToolbarSpacer(.flexible)
         ToolbarItem(placement: .primaryAction) {
-          Button {
-            Task { await model.refresh() }
-          } label: {
-            if model.isRefreshing {
-              ProgressView().controlSize(.small)
-            } else {
-              Label("Refresh", systemImage: "arrow.clockwise")
-            }
+          if model.isRefreshing {
+            ProgressView().controlSize(.small)
+              .help("Refreshing GitHub activity")
+              .accessibilityLabel("Refreshing GitHub activity")
+          } else {
+            RefreshButton().help("Refresh GitHub activity (⌘R)")
           }
-          .keyboardShortcut("r", modifiers: .command)
-          .disabled(model.isRefreshing || model.isConnecting || model.isPreview)
-          .help(model.isRefreshing ? "Refreshing GitHub activity" : "Refresh GitHub activity (⌘R)")
         }
       }
     }
@@ -335,32 +161,29 @@ struct RootView: View {
     .searchable(text: $search, placement: .toolbar, prompt: searchPrompt)
     .findable()
     .onChange(of: model.destination) { search = "" }
-    .focusedSceneValue(\.destination, model.settingsPane == nil ? Bindable(model).destination : nil)
+    .focusedSceneValue(\.destination, Bindable(model).destination)
     .onModifierKeysChanged(mask: .command) { _, keys in showsShortcuts = keys.contains(.command) }
   }
 
-  private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
-    Section {
-      rows()
-    } header: {
-      Eyebrow(title).padding(.horizontal, 10).listRowInsets(EdgeInsets())
-    }
-  }
-
   private func row(_ destination: Destination) -> some View {
-    SidebarRow(
-      symbol: symbol(for: destination), title: title(for: destination),
-      tint: tint(for: destination),
-      isPinned: isPinned(destination), shortcut: shortcut(for: destination),
-      isSelected: model.destination == destination
-    )
+    HStack {
+      Label(title(for: destination), systemImage: symbol(for: destination))
+      Spacer(minLength: 0)
+      if isPinned(destination) {
+        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary)
+          .accessibilityLabel("Pinned")
+      }
+      if let shortcut = shortcut(for: destination) {
+        Text("⌘\(shortcut)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+      }
+    }
+    .listItemTint(tint(for: destination))
     .tag(destination)
-    .listRowInsets(EdgeInsets())
-    .listRowBackground(Palette.sidebar)
   }
 
   private var searchPrompt: String {
-    model.destination == .repositories ? "Find a repository or owner" : "Search merges"
+    model.destination == .repositories
+      ? String(localized: "Find a repository or owner") : String(localized: "Search merges")
   }
 
   private func title(for destination: Destination) -> String {
@@ -375,9 +198,9 @@ struct RootView: View {
     return "person.circle"
   }
 
-  private func tint(for destination: Destination) -> Color {
-    guard case .activity(let filter) = destination, filter != .all else { return Palette.secondary }
-    return Palette.colour(model.colour(for: filter))
+  private func tint(for destination: Destination) -> Color? {
+    guard case .activity(let filter) = destination, filter != .all else { return nil }
+    return model.colour(for: filter)?.color
   }
 
   private func shortcut(for destination: Destination) -> Int? {
@@ -392,49 +215,11 @@ struct RootView: View {
     return model.isPinned(owner)
   }
 
-  private func colourMenu(_ workspace: ActivityFilter) -> some View {
-    Picker(
-      "Colour",
-      selection: Binding(
-        get: { model.colour(for: workspace) },
-        set: { if let colour = $0 { model.setColour(colour, for: workspace) } })
-    ) {
-      ForEach(WorkspaceColour.allCases) { colour in
-        Label(colour.title, systemImage: "circle.fill").tint(Palette.colour(colour))
-          .tag(Optional(colour))
-      }
-    }
-    .pickerStyle(.palette)
-  }
-
-  @ViewBuilder
-  private func organizationMenu(_ owner: String) -> some View {
-    colourMenu(.organization(owner))
-    Divider()
-    Button(model.isPinned(owner) ? "Unpin" : "Pin to Top") {
-      model.setPinned(!model.isPinned(owner), organization: owner)
-    }
-    Button("Rename…") {
-      newName = model.displayName(for: owner)
-      renaming = owner
-    }
-    if model.displayName(for: owner) != owner {
-      Button("Reset Name") { model.renameOrganization(owner, to: "") }
-    }
-    Divider()
-    Button(role: .destructive) {
-      model.stopCounting(owner)
-    } label: {
-      Text("Stop Counting").foregroundStyle(.red)
-    }
-  }
-
   private var content: some View {
     PageStack(
       key: model.destination, keys: Destination.all(through: model.activities),
       page: AnyView(page.environment(model))
     )
-    .ignoresSafeArea(edges: .top)
     .task(id: model.destination) {
       if model.destination == .repositories { await model.refreshRepositories() }
     }
@@ -446,70 +231,72 @@ struct RootView: View {
     case .activity(let filter):
       ActivityView(filter: filter, title: title(for: model.destination), search: search)
     case .repositories:
-      titled { RepositoriesView(search: search) }
-    }
-  }
-
-  private func titled(content: () -> some View) -> some View {
-    VStack(spacing: 0) {
-      PageTitle(title(for: model.destination)).padding([.horizontal, .top], 20)
-      content()
+      VStack(spacing: 0) {
+        PageTitle(title(for: model.destination)).padding([.horizontal, .top], Spacing.large)
+        RepositoriesView(search: search)
+      }
     }
   }
 }
 
-private struct SidebarRow: View {
-  let symbol: String
-  let title: String
-  let tint: Color
-  let isPinned: Bool
-  let shortcut: Int?
-  let isSelected: Bool
+struct RefreshButton: View {
+  @Environment(AppModel.self) private var model
 
   var body: some View {
-    HStack(spacing: 10) {
-      Image(systemName: symbol)
-        .frame(width: 18)
-        .foregroundStyle(isSelected ? Palette.panel : tint)
-      Text(title).lineLimit(1)
-      Spacer(minLength: 0)
-      if isPinned {
-        Image(systemName: "pin.fill").font(.system(size: 9))
-          .foregroundStyle(isSelected ? Palette.panel : Palette.secondary)
-          .accessibilityLabel("Pinned")
-      }
-      if let shortcut {
-        Text("⌘\(shortcut)").font(.system(size: 11, design: .monospaced))
-          .foregroundStyle(isSelected ? Palette.panel : Palette.secondary)
+    Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh() } }
+      .disabled(
+        model.isRefreshing || model.isConnecting || model.connections.isEmpty || model.isPreview)
+  }
+}
+
+struct WorkspaceMenu: View {
+  @Environment(AppModel.self) private var model
+  let workspace: ActivityFilter
+
+  var body: some View {
+    Picker(
+      "Colour",
+      selection: Binding(
+        get: { model.colour(for: workspace) },
+        set: { if let colour = $0 { model.setColour(colour, for: workspace) } })
+    ) {
+      ForEach(Swatch.allCases) { swatch in
+        Label(swatch.title, systemImage: "circle.fill").tint(swatch.color).tag(Optional(swatch))
       }
     }
-    .foregroundStyle(isSelected ? Palette.panel : Palette.ink)
-    .fontWeight(isSelected ? .semibold : .regular)
-    .padding(.horizontal, 10).frame(height: 30)
-    .background(isSelected ? Palette.ink : .clear, in: RoundedRectangle(cornerRadius: 3))
-    .contentShape(Rectangle())
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .pickerStyle(.palette)
+    if case .organization(let owner) = workspace {
+      Divider()
+      Button(model.isPinned(owner) ? "Unpin" : "Pin to Top") {
+        model.setPinned(!model.isPinned(owner), organization: owner)
+      }
+      Button("Rename…") { model.renamingOrganization = owner }
+      if model.displayName(for: owner) != owner {
+        Button("Reset Name") { model.renameOrganization(owner, to: "") }
+      }
+      Divider()
+      Button("Stop Counting", role: .destructive) { model.stopCounting(owner) }
+    }
   }
 }
 
 private struct SidebarFooter: View {
   @Environment(AppModel.self) private var model
-  let isSelected: Bool
-  let select: () -> Void
 
   var body: some View {
-    Button(action: select) {
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 8) {
+    SettingsButton(pane: .accounts) {
+      VStack(alignment: .leading, spacing: Spacing.xSmall) {
+        HStack(spacing: Spacing.small) {
           Lamp(isOn: model.notices.isEmpty && model.lastUpdated != nil)
           Text(
             model.connections.count == 1
-              ? model.connections[0].label : "\(model.connections.count) accounts"
+              ? model.connections[0].label
+              : String(inflecting: "^[\(model.connections.count) account](inflect: true)")
           )
           .fontWeight(.medium).lineLimit(1)
           Spacer(minLength: 0)
-          Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(Palette.secondary)
+          Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
         }
         Group {
           if !model.notices.isEmpty {
@@ -522,17 +309,14 @@ private struct SidebarFooter: View {
             Text("Updating…")
           }
         }
-        .font(.system(size: 11)).foregroundStyle(Palette.secondary).lineLimit(1)
-        .padding(.leading, 15)
+        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+        .padding(.leading, Spacing.large)
       }
-      .padding(.horizontal, 20).padding(.vertical, 14)
-      .background(Palette.ink.opacity(isSelected ? 0.1 : 0))
-      .contentShape(Rectangle())
+      .padding(.horizontal, Spacing.large).padding(.vertical, Spacing.medium)
+      .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .help("Settings")
-    .accessibilityLabel("Settings")
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .background(Palette.sidebar)
+    .help("Account settings")
+    .accessibilityLabel("Account settings")
   }
 }

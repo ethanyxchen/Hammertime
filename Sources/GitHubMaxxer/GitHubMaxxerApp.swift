@@ -1,5 +1,6 @@
 import AppKit
 import GitHubMaxxerCore
+import HammertimeUI
 import SwiftUI
 
 @main
@@ -14,6 +15,11 @@ struct GitHubMaxxerApp: App {
     ProcessInfo.processInfo.arguments.contains("--preview-dark") ? .dark : nil
   }
 
+  private var workspace: ActivityFilter? {
+    guard case .activity(let filter) = destination, filter != .all else { return nil }
+    return filter
+  }
+
   var body: some Scene {
     Window("Hammertime", id: "main") {
       RootView().environment(model).environment(softwareUpdate)
@@ -24,14 +30,12 @@ struct GitHubMaxxerApp: App {
     .commands {
       CommandGroup(replacing: .newItem) {}
       CommandGroup(replacing: .appSettings) {
-        SettingsButton(model: model).keyboardShortcut(",", modifiers: .command)
+        SettingsButton().keyboardShortcut(",", modifiers: .command).environment(model)
       }
-      CommandGroup(replacing: .sidebar) {
-        Button("Toggle Sidebar") {
-          NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
-        }
-        .keyboardShortcut("s", modifiers: .command)
-        .disabled(destination == nil)
+      SidebarCommands()
+      CommandGroup(after: .sidebar) {
+        Divider()
+        RefreshButton().keyboardShortcut("r", modifiers: .command).environment(model)
         Divider()
         Button("Previous Page") { destination = destination?.step(-1, through: model.activities) }
           .keyboardShortcut("[", modifiers: [.command, .shift])
@@ -46,18 +50,32 @@ struct GitHubMaxxerApp: App {
             .disabled(destination == nil)
         }
       }
+      CommandMenu("Workspace") {
+        if let workspace {
+          WorkspaceMenu(workspace: workspace).environment(model)
+        } else {
+          Button("No Workspace Selected") {}.disabled(true)
+        }
+      }
       CommandGroup(after: .textEditing) {
-        Button("Find") { searchFocus?.wrappedValue = true }
+        Button("Find…") { searchFocus?.wrappedValue = true }
           .keyboardShortcut("f", modifiers: .command)
           .disabled(searchFocus == nil)
       }
       CommandGroup(after: .appInfo) {
         UpdateButton(softwareUpdate: softwareUpdate)
+      }
+      CommandGroup(replacing: .help) {
         Link(
           "Hammertime on GitHub",
           destination: URL(string: "https://github.com/ethanyxchen/github-maxxer")!)
       }
     }
+    Settings {
+      SettingsView().environment(model).environment(softwareUpdate)
+        .preferredColorScheme(previewColorScheme)
+    }
+    .windowResizability(.contentSize)
     MenuBarExtra {
       MenuBarView(softwareUpdate: softwareUpdate).environment(model)
     } label: {
@@ -78,7 +96,7 @@ private struct MenuBarLabel: View {
       } else if model.isReached(.day) {
         Image(systemName: "checkmark.circle.fill")
       } else {
-        Image(nsImage: .mark)
+        Image.mark
       }
       Text(model.countsOnly ? "\(today.count)" : "\(today.count)/\(today.target)")
     }
@@ -86,20 +104,6 @@ private struct MenuBarLabel: View {
       openWindow(id: "main")
       NSApplication.shared.activate(ignoringOtherApps: true)
     }
-  }
-}
-
-private struct SettingsButton: View {
-  let model: AppModel
-  @Environment(\.openWindow) private var openWindow
-
-  var body: some View {
-    Button("Settings…") {
-      model.settingsPane = .tracking
-      openWindow(id: "main")
-      NSApplication.shared.activate(ignoringOtherApps: true)
-    }
-    .disabled(model.isOnboarding)
   }
 }
 
@@ -116,6 +120,7 @@ private struct MenuBarView: View {
   let softwareUpdate: SoftwareUpdate
   @Environment(AppModel.self) private var model
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.openSettings) private var openSettings
 
   var body: some View {
     if !model.notices.isEmpty {
@@ -123,7 +128,7 @@ private struct MenuBarView: View {
         ForEach(model.notices) { notice in
           Button {
             model.show(notice)
-            openWindow(id: "main")
+            if notice.signIn == nil { openSettings() } else { openWindow(id: "main") }
             NSApplication.shared.activate(ignoringOtherApps: true)
           } label: {
             Text(notice.title)
@@ -137,9 +142,8 @@ private struct MenuBarView: View {
       ForEach(model.workspaces, id: \.self) { workspace in
         let progress = model.progress(for: .day, filter: workspace)
         if model.countsOnly {
-          Text(
-            "\(model.title(for: workspace)): \(progress.count) \(progress.count == 1 ? "PR" : "PRs")"
-          )
+          let merged = String(inflecting: "^[\(progress.count) PR](inflect: true)")
+          Text("\(model.title(for: workspace)): \(merged)")
         } else {
           Text("\(model.title(for: workspace)): \(progress.count) / \(progress.target) PRs")
         }
@@ -151,9 +155,7 @@ private struct MenuBarView: View {
         ForEach(model.pullRequests.prefix(3)) { pull in
           Link(destination: pull.url) {
             Text(pull.title.count > 44 ? "\(pull.title.prefix(43))…" : pull.title)
-            Text(
-              "\(pull.repository.name) #\(String(pull.number)) · \(pull.age(at: model.now))"
-            )
+            Text("\(pull.repository.name) #\(String(pull.number)) · \(pull.age(at: model.now))")
           }
         }
       }
@@ -164,10 +166,8 @@ private struct MenuBarView: View {
       NSApplication.shared.activate(ignoringOtherApps: true)
     }
     UpdateButton(softwareUpdate: softwareUpdate)
-    Button("Refresh") { Task { await model.refresh() } }
-      .disabled(
-        model.isRefreshing || model.isConnecting || model.connections.isEmpty || model.isPreview)
-    SettingsButton(model: model)
+    RefreshButton()
+    SettingsButton()
     Divider()
     Button("Quit Hammertime") { NSApplication.shared.terminate(nil) }
   }
@@ -230,28 +230,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension Notification.Name {
   static let reopenHammertime = Notification.Name("reopenHammertime")
-}
-
-extension NSImage {
-  static let mark: NSImage = {
-    let image = Bundle.main.image(forResource: "Mark")!
-    image.size = NSSize(width: 18, height: 18)
-    image.isTemplate = true
-    return image
-  }()
-
-  static let attentionMark: NSImage = {
-    let image = NSImage(size: mark.size, flipped: false) { bounds in
-      mark.draw(in: bounds)
-      let dot = NSRect(x: bounds.maxX - 6, y: bounds.maxY - 6, width: 6, height: 6)
-      NSGraphicsContext.current?.compositingOperation = .clear
-      NSBezierPath(ovalIn: dot.insetBy(dx: -1.5, dy: -1.5)).fill()
-      NSGraphicsContext.current?.compositingOperation = .sourceOver
-      NSColor.black.setFill()
-      NSBezierPath(ovalIn: dot).fill()
-      return true
-    }
-    image.isTemplate = true
-    return image
-  }()
 }
