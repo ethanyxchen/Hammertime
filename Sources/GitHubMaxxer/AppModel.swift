@@ -233,7 +233,17 @@ private struct SyncedGist: Codable {
   let gist: Gist
 }
 
+enum OnboardingStep: Int, Codable, CaseIterable, Comparable {
+  case welcome, connect, counting, style, loop, menuBar
+
+  static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+
+  var next: Self? { Self(rawValue: rawValue + 1) }
+  var previous: Self? { Self(rawValue: rawValue - 1) }
+}
+
 private struct SavedState: Codable {
+  var onboarding: OnboardingStep?
   var workspaces = Workspaces()
   var connections: [AccountConnection] = []
   var organizations = OrganizationPreferences()
@@ -244,6 +254,7 @@ private struct SavedState: Codable {
 extension SavedState {
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
+    onboarding = try container.decodeIfPresent(OnboardingStep.self, forKey: .onboarding)
     workspaces = try container.decodeIfPresent(Workspaces.self, forKey: .workspaces) ?? Workspaces()
     connections = try container.decode([AccountConnection].self, forKey: .connections)
     organizations =
@@ -260,6 +271,7 @@ final class AppModel {
   var destination: Destination = .activity(.all)
   var settingsPane: SettingsPane?
   var connectionDraft: ConnectionDraft?
+  private(set) var onboarding: OnboardingStep? = .welcome
   private(set) var connections: [AccountConnection] = [] {
     didSet { roster = Roster(connections) }
   }
@@ -301,6 +313,7 @@ final class AppModel {
       .appending(path: "Hammertime", directoryHint: .isDirectory)
       .appending(path: "state.json")
     if preview {
+      onboarding = nil
       connections = PreviewData.connections(now: now)
       workspaceSettings.personal.goals = Goals(daily: 2)
       workspaceSettings.organizations["northstar"] = Workspace(
@@ -308,6 +321,7 @@ final class AppModel {
     } else if FileManager.default.fileExists(atPath: self.stateURL.path) {
       do {
         let state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: self.stateURL))
+        onboarding = state.connections.isEmpty ? state.onboarding ?? .welcome : state.onboarding
         workspaceSettings = state.workspaces
         connections = state.connections
         organizationPreferences = state.organizations
@@ -348,8 +362,8 @@ final class AppModel {
     landing?.slam.flatMap { $0 == smash ? nil : $0 }
   }
 
-  var isWelcoming: Bool {
-    connections.isEmpty
+  var isOnboarding: Bool {
+    onboarding != nil
       || landing.map { $0.pullRequests.isEmpty && $0.slam != nil && $0.reveal > now } == true
   }
 
@@ -372,7 +386,19 @@ final class AppModel {
 
   var countsPersonal: Bool { roster.countsPersonal }
 
-  var opensWindowAtLaunch: Bool { connections.isEmpty || isPreview }
+  var opensWindowAtLaunch: Bool { onboarding != nil || isPreview }
+
+  func advanceOnboarding() {
+    guard let onboarding else { return }
+    self.onboarding = onboarding.next
+    if self.onboarding == nil { slam(Landing([], joining: nil, since: now)) }
+    save()
+  }
+
+  func returnOnboarding() {
+    onboarding = onboarding?.previous
+    save()
+  }
 
   var workspaces: [ActivityFilter] {
     (countsPersonal ? [.personal] : []) + sidebarOrganizations.map(ActivityFilter.organization)
@@ -600,7 +626,6 @@ final class AppModel {
       pullRequests: try await pulls, fetchedAt: fetchedAt)
     try Task.checkCancellation()
     try credentials.save(token, for: connectionID)
-    let isFirst = connections.isEmpty
     if let index = connections.firstIndex(where: { $0.id == connectionID }) {
       connections[index].profile = profile
       connections[index].snapshot = snapshot
@@ -617,7 +642,6 @@ final class AppModel {
     connectionErrors[connectionID] = nil
     if let hidden = await hidden { hiddenOrganizations[connectionID] = hidden }
     now = .now
-    if isFirst { slam(Landing([], joining: nil, since: now)) }
     persist()
     Task { await refreshRepositories() }
   }
@@ -627,6 +651,7 @@ final class AppModel {
     connections.removeAll { $0.id == id }
     connectionErrors[id] = nil
     hiddenOrganizations[id] = nil
+    if connections.isEmpty { onboarding = .welcome }
     persist()
   }
 
@@ -883,7 +908,7 @@ final class AppModel {
       try FileManager.default.createDirectory(
         at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
       let state = SavedState(
-        workspaces: workspaceSettings, connections: connections,
+        onboarding: onboarding, workspaces: workspaceSettings, connections: connections,
         organizations: organizationPreferences, synced: synced, syncsSettings: syncsSettings)
       try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
       try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: stateURL.path)

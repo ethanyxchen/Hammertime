@@ -249,7 +249,7 @@ private struct SettingsView: View {
   }
 }
 
-private struct SettingsSection<Content: View, Accessory: View>: View {
+struct SettingsSection<Content: View, Accessory: View>: View {
   let title: String
   let content: Content
   let accessory: Accessory
@@ -287,7 +287,7 @@ private struct SettingsSection<Content: View, Accessory: View>: View {
   }
 }
 
-private struct SettingsToggle: View {
+struct SettingsToggle: View {
   let title: String
   @Binding var isOn: Bool
 
@@ -338,7 +338,7 @@ private struct ConnectionNameField: View {
   }
 }
 
-private struct TargetRow: View {
+struct TargetRow: View {
   @Environment(AppModel.self) private var model
   let workspace: ActivityFilter
   @State private var text = ""

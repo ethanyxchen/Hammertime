@@ -1,10 +1,11 @@
 import GitHubMaxxerCore
 import SwiftUI
 
-struct ConnectionSheet: View {
+struct ConnectionForm: View {
   @Environment(AppModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
   let existing: AccountConnection?
+  var cancel: (() -> Void)?
+  let done: () -> Void
   @State private var error: String?
   @State private var connectionTask: Task<Void, Never>?
   @State private var cliMissing = false
@@ -52,11 +53,13 @@ struct ConnectionSheet: View {
           Text("Loading your GitHub activity…").font(.caption).foregroundStyle(.secondary)
         }
         Spacer()
-        Button("Cancel") {
-          connectionTask?.cancel()
-          dismiss()
+        if let cancel {
+          Button("Cancel") {
+            connectionTask?.cancel()
+            cancel()
+          }
+          .keyboardShortcut(.cancelAction)
         }
-        .keyboardShortcut(.cancelAction)
         Button("Connect") { connect() }
           .buttonStyle(.prominent).keyboardShortcut(.defaultAction)
           .disabled(connectionTask != nil || cliMissing)
@@ -80,7 +83,7 @@ struct ConnectionSheet: View {
         let token = try await GitHubCLI.token()
         try Task.checkCancellation()
         try await model.connect(token: token, replacing: existing?.id)
-        dismiss()
+        done()
       } catch is CancellationError {
       } catch {
         if !Task.isCancelled { self.error = error.localizedDescription }

@@ -40,7 +40,7 @@ struct AppModelTests {
     #expect(reloaded.connections[0].id == connection.id)
   }
 
-  @Test func firstConnectionSlamsTheWelcomeScreen() async throws {
+  @Test func finishingOnboardingSlamsItsLastStep() async throws {
     let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let configuration = URLSessionConfiguration.ephemeral
@@ -48,20 +48,63 @@ struct AppModelTests {
     let model = AppModel(
       stateURL: directory.appending(path: "state.json"), credentials: TestCredentials(),
       session: URLSession(configuration: configuration))
+    #expect(model.onboarding == .welcome)
+    #expect(model.opensWindowAtLaunch)
 
+    model.advanceOnboarding()
     try await model.connect(token: "cli-credential")
 
     #expect(model.connections[0].label == model.connections[0].profile.login)
     #expect(
       model.connections[0].scope
         == RepositoryScope(owners: ["renamed-user"]))
+    #expect(model.landing == nil)
+
+    while model.onboarding != nil { model.advanceOnboarding() }
+
     let landing = try #require(model.landing)
     #expect(landing.pullRequests.isEmpty)
-    #expect(model.isWelcoming == (landing.slam != nil))
+    #expect(model.isOnboarding == (landing.slam != nil))
+    #expect(!model.opensWindowAtLaunch)
 
     try await model.connect(token: "cli-credential")
 
     #expect(model.landing == landing)
+  }
+
+  @Test func onboardingResumesWhereItWasLeft() throws {
+    let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "state.json")
+    let model = AppModel(stateURL: url, credentials: TestCredentials())
+    model.advanceOnboarding()
+
+    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .connect)
+
+    model.returnOnboarding()
+
+    #expect(AppModel(stateURL: url, credentials: TestCredentials()).onboarding == .welcome)
+  }
+
+  @Test func savedStateWithoutOnboardingSkipsIt() throws {
+    let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "state.json")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let connected = AppModel(preview: true).connections
+    try JSONSerialization.data(withJSONObject: [
+      "connections": try JSONSerialization.jsonObject(with: JSONEncoder().encode(connected))
+    ]).write(to: url)
+
+    let model = AppModel(stateURL: url, credentials: TestCredentials())
+
+    #expect(model.connections.count == connected.count)
+    #expect(model.onboarding == nil)
+    #expect(!model.isOnboarding)
+
+    for connection in model.connections { try model.remove(connection.id) }
+
+    #expect(model.onboarding == .welcome)
   }
 
   @Test func dailyGoalUpdatesWeeklyAndMonthlyTargets() throws {

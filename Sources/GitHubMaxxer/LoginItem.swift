@@ -2,8 +2,6 @@ import ServiceManagement
 import os
 
 enum LoginItem {
-  static let offeredKey = "loginItemOffered"
-
   static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
 
   static func setEnabled(_ enabled: Bool) {

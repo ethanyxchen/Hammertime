@@ -99,7 +99,7 @@ private struct SettingsButton: View {
       openWindow(id: "main")
       NSApplication.shared.activate(ignoringOtherApps: true)
     }
-    .disabled(model.isWelcoming)
+    .disabled(model.isOnboarding)
   }
 }
 
