@@ -235,7 +235,7 @@ private struct MenuBarIntroduction: View {
 
   private func fly(_ capsule: MenuBarCapsule) {
     guard !reduceMotion, !isFlying, let origin = anchor.frame,
-      let destination = MenuBarFlight.destination
+      let destination = MenuBarFlight.destination(from: origin)
     else { return }
     MenuBarFlight.launch(capsule, from: origin, to: destination)
     isFlying = true
