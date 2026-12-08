@@ -213,20 +213,22 @@ private struct StayInTheLoop: View {
 
 private struct MenuBarIntroduction: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var anchor = ScreenAnchor.Reference()
+  @State private var isFlying = false
 
   var body: some View {
     let today = model.progress(for: .day)
+    let capsule = MenuBarCapsule(
+      count: model.countsOnly ? "\(today.count)" : "\(today.count)/\(today.target)")
     VStack(spacing: 22) {
       VStack(spacing: 10) {
         Image(systemName: "arrow.up").font(.title2).foregroundStyle(.secondary)
-        HStack(spacing: 5) {
-          Image(nsImage: .mark)
-          Text(model.countsOnly ? "\(today.count)" : "\(today.count)/\(today.target)")
-            .monospacedDigit()
-        }
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(.quaternary, in: .capsule)
-        .accessibilityHidden(true)
+        capsule
+          .background(ScreenAnchor(reference: anchor))
+          .opacity(isFlying ? 0 : 1)
+          .onTapGesture { fly(capsule) }
+          .accessibilityHidden(true)
       }
       VStack(spacing: 9) {
         Text("Hammertime lives in your menu bar").font(.title2.weight(.semibold))
@@ -236,5 +238,34 @@ private struct MenuBarIntroduction: View {
         .foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(4)
       }
     }
+    .task {
+      try? await Task.sleep(for: .seconds(0.6))
+      fly(capsule)
+    }
+  }
+
+  private func fly(_ capsule: MenuBarCapsule) {
+    guard !reduceMotion, !isFlying, let origin = anchor.frame,
+      let destination = MenuBarFlight.destination
+    else { return }
+    MenuBarFlight.launch(capsule, from: origin, to: destination)
+    isFlying = true
+    Task {
+      try? await Task.sleep(for: .seconds(MenuBarFlight.duration + MenuBarFlight.landing))
+      withAnimation(.easeIn(duration: 0.4)) { isFlying = false }
+    }
+  }
+}
+
+private struct MenuBarCapsule: View {
+  let count: String
+
+  var body: some View {
+    HStack(spacing: 5) {
+      Image(nsImage: .mark)
+      Text(count).monospacedDigit()
+    }
+    .padding(.horizontal, 10).padding(.vertical, 5)
+    .background(.quaternary, in: .capsule)
   }
 }
