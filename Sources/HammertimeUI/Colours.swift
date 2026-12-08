@@ -9,7 +9,7 @@ extension Color {
   public static let linesDeleted = Color("LinesDeleted", bundle: .module)
   public static let glassEdge = Color("GlassEdge", bundle: .module)
   public static let unfilled = Color(nsColor: .quaternaryLabelColor)
-  public static let shine = Color(nsColor: .highlightColor)
+  public static let shine = Color("Shine", bundle: .module)
   public static let shade = Color(nsColor: .shadowColor)
   public static let heatRamp = [
     unfilled, goalReached.opacity(0.35), goalReached.opacity(0.65), goalReached, goalExceeded,

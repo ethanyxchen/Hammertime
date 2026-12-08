@@ -210,7 +210,7 @@ private struct BannerCard: View {
 
   private var title: String {
     pulls.count == 1
-      ? pulls[0].title : String(inflecting: "^[\(pulls.count) PR](inflect: true) merged")
+      ? pulls[0].title : String(localized: "\(pullCount(pulls.count)) merged")
   }
 
   private var detail: String {

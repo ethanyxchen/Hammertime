@@ -197,7 +197,7 @@ private struct MenuBarCapsule: View {
 
   var body: some View {
     HStack(spacing: Spacing.xSmall) {
-      Image.mark
+      Image(nsImage: .mark)
       Text(count).monospacedDigit()
     }
     .padding(.horizontal, Spacing.small).padding(.vertical, Spacing.xSmall)

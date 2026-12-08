@@ -11,7 +11,9 @@
         }
       }
     },
-    "%@" : {},
+    "%@" : {
+
+    },
     "%@ #%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -52,28 +54,14 @@
         }
       }
     },
-    "%@ Check that GitHub CLI is signed in with gh auth status, then try again." : {},
-    "%@ Try again, or quit and reopen Hammertime if it keeps failing." : {},
-    "%@ daily target" : {},
-    "%@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
+    "%@ Try again, or quit and reopen Hammertime if it keeps failing." : {
+
     },
-    "%@ · %@ · Hammer Day" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@ · Hammer Day"
-          }
-        }
-      }
+    "%@ daily target" : {
+
+    },
+    "%@ merged" : {
+
     },
     "%@ · @%@" : {
       "localizations" : {
@@ -84,6 +72,9 @@
           }
         }
       }
+    },
+    "%@ · Hammer Day" : {
+
     },
     "%@: %@" : {
       "localizations" : {
@@ -135,7 +126,12 @@
         }
       }
     },
-    "%lld" : {},
+    "%lld" : {
+
+    },
+    "%lld PRs" : {
+
+    },
     "%lld a day · %lld a week · %lld a month" : {
       "localizations" : {
         "en" : {
@@ -146,8 +142,12 @@
         }
       }
     },
-    "%lld ahead of pace" : {},
-    "%lld behind pace" : {},
+    "%lld ahead of pace" : {
+
+    },
+    "%lld behind pace" : {
+
+    },
     "%lld lines added, %lld removed" : {
       "localizations" : {
         "en" : {
@@ -168,7 +168,9 @@
         }
       }
     },
-    "%lld to go" : {},
+    "%lld to go" : {
+
+    },
     "%lld/%lld" : {
       "localizations" : {
         "en" : {
@@ -179,7 +181,9 @@
         }
       }
     },
-    "+%@" : {},
+    "+%@" : {
+
+    },
     ". Hammer Day: %@, %@" : {
       "localizations" : {
         "en" : {
@@ -190,76 +194,222 @@
         }
       }
     },
-    "/ %@" : {},
-    "02" : {},
-    "@%@" : {},
-    "A daily goal, with weekly and monthly totals." : {},
-    "Account settings" : {},
-    "Accounts" : {},
-    "Activity" : {},
-    "Add GitHub Connection…" : {},
-    "All" : {},
-    "All activity" : {},
-    "Another GitHub connection is loading. Wait for it to finish, then try again." : {},
-    "App" : {},
-    "Authorize" : {},
-    "Authorize %@" : {},
-    "Authorize any organization that uses single sign-on" : {},
-    "Back" : {},
-    "Cancel" : {},
-    "Check automatically" : {},
-    "Check for Updates…" : {},
-    "Choose whose repositories count. Only PRs you author count, and organizations you count appear in the sidebar." : {},
-    "Close" : {},
-    "Code copied" : {},
-    "Colour" : {},
-    "Connect" : {},
-    "Connect GitHub" : {},
-    "Connect GitHub to choose which repositories count toward your targets." : {},
-    "Connection" : {},
-    "Connection name" : {},
-    "Connects the account GitHub CLI is signed in to. Credentials stay in Keychain." : {},
-    "Continue" : {},
-    "Copy Link" : {},
-    "Couldn't disconnect %@" : {},
-    "Count %@" : {},
-    "Count the pull requests you merge." : {},
-    "Counts" : {},
-    "Credentials stay in Keychain." : {},
-    "Daily targets" : {},
-    "Disconnect" : {},
-    "Disconnect %@?" : {},
-    "Disconnect…" : {},
-    "Display and sound" : {},
-    "Every minute while the app is running" : {},
-    "Find a repository or owner" : {},
-    "Find…" : {},
-    "Finish" : {},
-    "GitHub CLI could not sign in. %@" : {},
-    "GitHub CLI is not signed in to github.com. Run gh auth login, then try again." : {},
-    "GitHub CLI isn't signed in as @%@. Run gh auth login with that account, then try again." : {},
-    "GitHub CLI was not found. Install it with brew install gh, then run gh auth login." : {},
-    "GitHub accounts" : {},
-    "GitHub denied access. An organization may need you to authorize single sign-on or approve GitHub CLI." : {},
-    "GitHub no longer accepts this connection's sign-in. Sign in again." : {},
-    "GitHub returned HTTP %lld. Try again later." : {},
-    "GitHub returned an incomplete response. Try refreshing again." : {},
-    "GitHub's request limit was reached. Your last activity is still available; try again later." : {},
-    "GitHub: %@" : {},
-    "Hammertime" : {},
-    "Hammertime can't see %@" : {},
-    "Hammertime lives in your menu bar" : {},
-    "Hammertime needs gist access to keep your settings in step across your Macs." : {},
-    "Hammertime on GitHub" : {},
-    "Hammertime picked the accounts you've merged into recently. Change what counts, and how, anytime in Settings." : {},
-    "Hammertime will link the GitHub account that GitHub CLI is signed in to, with the same permissions. To link a different account, run gh auth login first." : {},
-    "Hidden by single sign-on" : {},
-    "History" : {},
-    "How to count" : {},
-    "Install GitHub CLI and sign in, then connect." : {},
-    "Just the number of PRs you merge." : {},
-    "Keychain access was denied. Click Refresh and allow Hammertime to use this connection." : {},
-    "Keychain could not access this connection (%d). Unlock your Mac or reconnect the account." : {},
+    "/ %@" : {
+
+    },
+    "02" : {
+
+    },
+    "1 PR" : {
+
+    },
+    "@%@" : {
+
+    },
+    "A daily goal, with weekly and monthly totals." : {
+
+    },
+    "Account settings" : {
+
+    },
+    "Accounts" : {
+
+    },
+    "Activity" : {
+
+    },
+    "Add GitHub Connection…" : {
+
+    },
+    "All" : {
+
+    },
+    "All activity" : {
+
+    },
+    "Another GitHub connection is loading. Wait for it to finish, then try again." : {
+
+    },
+    "App" : {
+
+    },
+    "Authorize" : {
+
+    },
+    "Authorize %@" : {
+
+    },
+    "Authorize any organization that uses single sign-on" : {
+
+    },
+    "Back" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Check automatically" : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Choose whose repositories count. Only PRs you author count, and organizations you count appear in the sidebar." : {
+
+    },
+    "Close" : {
+
+    },
+    "Code copied" : {
+
+    },
+    "Colour" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connect GitHub" : {
+
+    },
+    "Connect GitHub to choose which repositories count toward your targets." : {
+
+    },
+    "Connection" : {
+
+    },
+    "Connection name" : {
+
+    },
+    "Connects the account GitHub CLI is signed in to. Credentials stay in Keychain." : {
+
+    },
+    "Continue" : {
+
+    },
+    "Copy Link" : {
+
+    },
+    "Couldn't disconnect %@" : {
+
+    },
+    "Count %@" : {
+
+    },
+    "Count the pull requests you merge." : {
+
+    },
+    "Counts" : {
+
+    },
+    "Credentials stay in Keychain." : {
+
+    },
+    "Daily targets" : {
+
+    },
+    "Disconnect" : {
+
+    },
+    "Disconnect %@?" : {
+
+    },
+    "Disconnect…" : {
+
+    },
+    "Display and sound" : {
+
+    },
+    "Every minute while the app is running" : {
+
+    },
+    "Find a repository or owner" : {
+
+    },
+    "Find…" : {
+
+    },
+    "Finish" : {
+
+    },
+    "Finish setting up Hammertime" : {
+
+    },
+    "GitHub CLI could not sign in. %@" : {
+
+    },
+    "GitHub CLI is not signed in to github.com. Run gh auth login, then try again." : {
+
+    },
+    "GitHub CLI isn't signed in as @%@. Run gh auth login with that account, then try again." : {
+
+    },
+    "GitHub CLI was not found. Install it with brew install gh, then run gh auth login." : {
+
+    },
+    "GitHub accounts" : {
+
+    },
+    "GitHub denied access. An organization may need you to authorize single sign-on or approve GitHub CLI." : {
+
+    },
+    "GitHub no longer accepts this connection's sign-in. Sign in again." : {
+
+    },
+    "GitHub returned HTTP %lld. Try again later." : {
+
+    },
+    "GitHub returned an incomplete response. Try refreshing again." : {
+
+    },
+    "GitHub's request limit was reached. Your last activity is still available; try again later." : {
+
+    },
+    "GitHub: %@" : {
+
+    },
+    "Hammertime" : {
+
+    },
+    "Hammertime can't see %@" : {
+
+    },
+    "Hammertime lives in your menu bar" : {
+
+    },
+    "Hammertime needs gist access to keep your settings in step across your Macs." : {
+
+    },
+    "Hammertime on GitHub" : {
+
+    },
+    "Hammertime picked the accounts you've merged into recently. Change what counts, and how, anytime in Settings." : {
+
+    },
+    "Hammertime will link the GitHub account that GitHub CLI is signed in to, with the same permissions. To link a different account, run gh auth login first." : {
+
+    },
+    "Hidden by single sign-on" : {
+
+    },
+    "History" : {
+
+    },
+    "How to count" : {
+
+    },
+    "Install GitHub CLI and sign in, then connect." : {
+
+    },
+    "Just the number of PRs you merge." : {
+
+    },
+    "Keychain access was denied. Click Refresh and allow Hammertime to use this connection." : {
+
+    },
+    "Keychain could not access this connection (%d). Unlock your Mac or reconnect the account." : {
+
+    },
     "Last %lld days: %@ merged" : {
       "localizations" : {
         "en" : {
@@ -270,88 +420,258 @@
         }
       }
     },
-    "Last 7 days · %@" : {},
-    "Latest version" : {},
-    "Loading your GitHub activity…" : {},
-    "Look up for today's count. Click it for recent merges, or to open this window again, since Hammertime has no Dock icon." : {},
-    "Manage" : {},
-    "Manage %@" : {},
-    "Merge celebration sound" : {},
-    "Merged" : {},
-    "Merged PRs from the last 90 days" : {},
-    "Most productive" : {},
-    "Most productive · %@" : {},
-    "Name" : {},
-    "Needs Attention" : {},
-    "Needs attention" : {},
-    "Newer" : {},
-    "Next Page" : {},
-    "No Workspace Selected" : {},
-    "No repositories yet" : {},
-    "No target" : {},
-    "None" : {},
-    "Ochre" : {},
-    "Older" : {},
-    "On pace" : {},
-    "One-time code %@" : {},
-    "Open GitHub" : {},
-    "Open Hammertime" : {},
-    "Open at login" : {},
-    "Open on GitHub" : {},
-    "Other" : {},
-    "PRs" : {},
-    "Paste it on GitHub and approve GitHub CLI" : {},
-    "Personal" : {},
-    "Personal projects, work repositories, or both." : {},
-    "Pin to Top" : {},
-    "Pinned" : {},
-    "Plum" : {},
-    "Preview" : {},
-    "Previous Page" : {},
-    "Private" : {},
-    "Public" : {},
-    "Quiet week — no PRs merged" : {},
-    "Quit Hammertime" : {},
-    "Recently Merged" : {},
-    "Reconnect @%@" : {},
-    "Reconnect…" : {},
-    "Refresh" : {},
-    "Refresh GitHub activity (⌘R)" : {},
-    "Refreshing GitHub activity" : {},
-    "Rename" : {},
-    "Rename %@" : {},
-    "Rename…" : {},
-    "Repositories" : {},
-    "Reset Name" : {},
-    "Rosewood" : {},
-    "Sample activity · no account connected" : {},
-    "Saved activity couldn't be loaded" : {},
-    "Search merges" : {},
-    "Settings couldn't sync with GitHub" : {},
-    "Settings…" : {},
-    "Show in Dock" : {},
-    "Show lines changed" : {},
-    "Sign In Again" : {},
-    "Sign in again and authorize it on GitHub." : {},
-    "Sign in again and authorize them on GitHub." : {},
-    "Sign in to GitHub again" : {},
-    "Slate" : {},
-    "Software update" : {},
-    "Some" : {},
-    "Stop Counting" : {},
-    "Sync settings across Macs with a private gist" : {},
-    "Sync settings with GitHub" : {},
-    "System" : {},
-    "Target reached" : {},
-    "Target reached · %lld over" : {},
-    "Targets" : {},
-    "Terracotta" : {},
-    "The new name only appears in Hammertime." : {},
-    "This connection's saved sign-in could not be read. Reconnect the account in Settings." : {},
-    "This month" : {},
-    "This removes the saved credential and activity for this connection from your Mac." : {},
-    "This week" : {},
-    "Today" : {},
+    "Last 7 days · %@" : {
+
+    },
+    "Latest version" : {
+
+    },
+    "Loading your GitHub activity…" : {
+
+    },
+    "Look up for today's count. Click it for recent merges, or to open this window again, since Hammertime has no Dock icon." : {
+
+    },
+    "Manage" : {
+
+    },
+    "Manage %@" : {
+
+    },
+    "Merge celebration sound" : {
+
+    },
+    "Merged" : {
+
+    },
+    "Merged PRs from the last 90 days" : {
+
+    },
+    "Most productive" : {
+
+    },
+    "Most productive · %@" : {
+
+    },
+    "Name" : {
+
+    },
+    "Needs Attention" : {
+
+    },
+    "Needs attention" : {
+
+    },
+    "Newer" : {
+
+    },
+    "Next Page" : {
+
+    },
+    "No Workspace Selected" : {
+
+    },
+    "No repositories yet" : {
+
+    },
+    "No target" : {
+
+    },
+    "None" : {
+
+    },
+    "Ochre" : {
+
+    },
+    "Older" : {
+
+    },
+    "On pace" : {
+
+    },
+    "One-time code %@" : {
+
+    },
+    "Open GitHub" : {
+
+    },
+    "Open Hammertime" : {
+
+    },
+    "Open at login" : {
+
+    },
+    "Open on GitHub" : {
+
+    },
+    "Opens account settings" : {
+
+    },
+    "Other" : {
+
+    },
+    "PRs" : {
+
+    },
+    "Paste it on GitHub and approve GitHub CLI" : {
+
+    },
+    "Personal" : {
+
+    },
+    "Personal projects, work repositories, or both." : {
+
+    },
+    "Pin to Top" : {
+
+    },
+    "Pinned" : {
+
+    },
+    "Plum" : {
+
+    },
+    "Preview" : {
+
+    },
+    "Previous Page" : {
+
+    },
+    "Private" : {
+
+    },
+    "Public" : {
+
+    },
+    "Quiet week — no PRs merged" : {
+
+    },
+    "Quit Hammertime" : {
+
+    },
+    "Recently Merged" : {
+
+    },
+    "Reconnect @%@" : {
+
+    },
+    "Reconnect…" : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Refresh GitHub activity (⌘R)" : {
+
+    },
+    "Refreshing GitHub activity" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename %@" : {
+
+    },
+    "Rename…" : {
+
+    },
+    "Repositories" : {
+
+    },
+    "Reset Name" : {
+
+    },
+    "Rosewood" : {
+
+    },
+    "Sample activity · no account connected" : {
+
+    },
+    "Saved activity couldn't be loaded" : {
+
+    },
+    "Search merges" : {
+
+    },
+    "Settings are available once GitHub is connected." : {
+
+    },
+    "Settings couldn't sync with GitHub" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Show in Dock" : {
+
+    },
+    "Show lines changed" : {
+
+    },
+    "Sign In Again" : {
+
+    },
+    "Sign in again and authorize it on GitHub." : {
+
+    },
+    "Sign in again and authorize them on GitHub." : {
+
+    },
+    "Sign in to GitHub again" : {
+
+    },
+    "Slate" : {
+
+    },
+    "Software update" : {
+
+    },
+    "Some" : {
+
+    },
+    "Stop Counting" : {
+
+    },
+    "Sync settings across Macs with a private gist" : {
+
+    },
+    "Sync settings with GitHub" : {
+
+    },
+    "System" : {
+
+    },
+    "Target reached" : {
+
+    },
+    "Target reached · %lld over" : {
+
+    },
+    "Targets" : {
+
+    },
+    "Terracotta" : {
+
+    },
+    "The new name only appears in Hammertime." : {
+
+    },
+    "This connection's saved sign-in could not be read. Reconnect the account in Settings." : {
+
+    },
+    "This month" : {
+
+    },
+    "This removes the saved credential and activity for this connection from your Mac." : {
+
+    },
+    "This week" : {
+
+    },
+    "Today" : {
+
+    },
     "Today: %lld merged PRs, target %lld. %@%@" : {
       "localizations" : {
         "en" : {
@@ -362,25 +682,60 @@
         }
       }
     },
-    "Too many PRs were merged in a single search window. Activity could not be loaded completely." : {},
-    "Tracking" : {},
-    "Try Again" : {},
-    "Umber" : {},
-    "Unpin" : {},
-    "Updated %@" : {},
-    "Updating…" : {},
-    "Use targets" : {},
-    "Waiting for a one-time code" : {},
-    "What counts" : {},
-    "Workspace" : {},
-    "Yesterday" : {},
-    "You signed in to a different account. Reconnect @%@, or add it as a new connection." : {},
-    "^[%lld PR](inflect: true)" : {},
-    "^[%lld PR](inflect: true) merged" : {},
-    "^[%lld account](inflect: true)" : {},
-    "^[%lld repository](inflect: true)" : {},
-    "−%@" : {},
-    "⌘%lld" : {}
+    "Too many PRs were merged in a single search window. Activity could not be loaded completely." : {
+
+    },
+    "Tracking" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Umber" : {
+
+    },
+    "Unpin" : {
+
+    },
+    "Updated %@" : {
+
+    },
+    "Updating…" : {
+
+    },
+    "Use targets" : {
+
+    },
+    "Waiting for a one-time code" : {
+
+    },
+    "What counts" : {
+
+    },
+    "Workspace" : {
+
+    },
+    "Yesterday" : {
+
+    },
+    "You signed in to a different account. Reconnect @%@, or add it as a new connection." : {
+
+    },
+    "^[%lld account](inflect: true)" : {
+
+    },
+    "^[%lld repository](inflect: true)" : {
+
+    },
+    "you · %@" : {
+
+    },
+    "−%@" : {
+
+    },
+    "⌘%lld" : {
+
+    }
   },
   "version" : "1.0"
 }

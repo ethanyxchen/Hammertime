@@ -248,7 +248,7 @@ struct ActivityView: View {
           }
         }
       }
-      .animation(.bouncy, value: model.now)
+      .animation(reduceMotion ? nil : .bouncy, value: model.now)
     }
   }
 
@@ -355,10 +355,6 @@ private func dayLabel(_ date: Date) -> String {
   date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
 }
 
-private func pullCount(_ count: Int) -> String {
-  String(inflecting: "^[\(count) PR](inflect: true)")
-}
-
 private struct TallyLayout: Layout {
   var gap = Spacing.xxLarge
 
@@ -398,6 +394,8 @@ private struct TallyLayout: Layout {
 private struct Heatmap: View {
   let days: [ActivityDay]
   let hammerDay: ActivityDay?
+  @State private var hovered: Int?
+  @State private var width: CGFloat = 0
   nonisolated private static let rows = 7
   nonisolated private static let columns = 13
   nonisolated private static let spacing = Spacing.xSmall
@@ -416,6 +414,8 @@ private struct Heatmap: View {
     return (columns - 1) * rows + weekday + 1
   }
 
+  private var pitch: CGFloat { (width + Self.spacing) / CGFloat(Self.columns) }
+
   private var offset: Int { Self.cells(endingWith: days) - days.count }
 
   var body: some View {
@@ -430,6 +430,18 @@ private struct Heatmap: View {
         }
       }
     }
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
+    .onContinuousHover { phase in
+      switch phase {
+      case .active(let point): hovered = index(at: point)
+      case .ended: hovered = nil
+      }
+    }
+    .overlay(alignment: .topLeading) { tooltip }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       String(localized: "Last \(days.count) days: \(pullCount(total)) merged")
@@ -442,22 +454,48 @@ private struct Heatmap: View {
   private func square(_ index: Int, levels: [Int]) -> some View {
     let cell = RoundedRectangle(cornerRadius: Radius.medium).aspectRatio(1, contentMode: .fit)
     if days.indices.contains(index) {
-      let day = days[index]
-      let isHammerDay = day.date == hammerDay?.date
-      cell.foregroundStyle(isHammerDay ? Color.merged : Color.heatRamp[levels[index]])
-        .overlay {
-          if index == days.count - 1 {
-            RoundedRectangle(cornerRadius: Radius.medium).strokeBorder(.primary, lineWidth: 1.5)
-              .padding(-Spacing.xxSmall)
-          }
+      cell.foregroundStyle(
+        days[index].date == hammerDay?.date ? Color.merged : Color.heatRamp[levels[index]]
+      )
+      .overlay {
+        if index == hovered || index == days.count - 1 {
+          RoundedRectangle(cornerRadius: Radius.medium).strokeBorder(.primary, lineWidth: 1.5)
+            .padding(-Spacing.xxSmall)
         }
-        .help(
-          isHammerDay
-            ? String(localized: "\(dayLabel(day.date)) · \(pullCount(day.count)) · Hammer Day")
-            : String(localized: "\(dayLabel(day.date)) · \(pullCount(day.count))"))
+      }
     } else {
       cell.hidden()
     }
+  }
+
+  private func index(at point: CGPoint) -> Int? {
+    guard pitch > 0, point.x >= 0, point.y >= 0 else { return nil }
+    let column = Int(point.x / pitch)
+    let row = Int(point.y / pitch)
+    let index = column * Self.rows + row - offset
+    return column < Self.columns && row < Self.rows && days.indices.contains(index) ? index : nil
+  }
+
+  private var tooltip: some View {
+    let column = hovered.map { ($0 + offset) / Self.rows } ?? 0
+    let center = CGFloat(column) * pitch + (pitch - Self.spacing) / 2
+    let width = width
+    return ZStack {
+      if let hovered { label(days[hovered]) }
+    }
+    .fixedSize()
+    .alignmentGuide(.leading) { -min(max(center - $0.width / 2, 0), width - $0.width) }
+    .alignmentGuide(.top) { $0.height + Spacing.xSmall }
+    .allowsHitTesting(false)
+  }
+
+  private func label(_ day: ActivityDay) -> some View {
+    let summary = "\(dayLabel(day.date)) · \(pullCount(day.count))"
+    return Text(day.date == hammerDay?.date ? "\(summary) · Hammer Day" : "\(summary)")
+      .font(.subheadline).monospacedDigit()
+      .foregroundStyle(.background)
+      .padding(.horizontal, Spacing.small).padding(.vertical, Spacing.xSmall)
+      .background(.primary, in: .rect(cornerRadius: Radius.medium))
   }
 }
 

@@ -58,9 +58,7 @@ struct ConnectionDetails<Explanation: View>: View {
         explanation
       }
       if let error = connector.error {
-        Label(
-          "\(error) Check that GitHub CLI is signed in with gh auth status, then try again.",
-          systemImage: "exclamationmark.circle")
+        Label(error, systemImage: "exclamationmark.circle")
           .foregroundStyle(.red).font(.callout)
           .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
       }
