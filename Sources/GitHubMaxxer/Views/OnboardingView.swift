@@ -166,7 +166,7 @@ private struct MenuBarIntroduction: View {
       VStack(spacing: Spacing.small) {
         Text("Hammertime lives in your menu bar").font(.title2.weight(.semibold))
         Text(
-          "Look up for today's count. Click it for recent merges, or to open this window again, since Hammertime has no Dock icon."
+          "Look up for today's count. Click it for recent merges, or to open this window again."
         )
         .foregroundStyle(.secondary).multilineTextAlignment(.center)
         .frame(maxWidth: 440)

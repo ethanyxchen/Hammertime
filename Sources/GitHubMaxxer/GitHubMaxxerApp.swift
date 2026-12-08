@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var notifier: NoticeNotifier?
 
   func applicationWillFinishLaunching(_ notification: Notification) {
-    DockIcon.apply()
+    DockIcon.followWindows()
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
