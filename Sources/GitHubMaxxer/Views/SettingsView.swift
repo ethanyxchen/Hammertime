@@ -51,20 +51,38 @@ struct SettingsView: View {
   @Environment(\.openWindow) private var openWindow
 
   var body: some View {
-    TabView(selection: Bindable(model).settingsPane) {
-      ForEach(SettingsPane.allCases, id: \.self) { pane in
-        Tab(pane.title, systemImage: pane.symbol, value: pane) {
-          switch pane {
-          case .tracking: TrackingSettings()
-          case .accounts: AccountsSettings()
-          case .app: AppSettings()
+    Group {
+      if model.isOnboarding {
+        ContentUnavailableView {
+          Label {
+            Text("Finish setting up Hammertime")
+          } icon: {
+            Image.mark
+          }
+        } description: {
+          Text("Settings are available once GitHub is connected.")
+        } actions: {
+          Button("Open Hammertime") { openWindow(id: "main") }
+        }
+        .padding(Spacing.xxLarge)
+        .fixedSize(horizontal: false, vertical: true)
+      } else {
+        TabView(selection: Bindable(model).settingsPane) {
+          ForEach(SettingsPane.allCases, id: \.self) { pane in
+            Tab(pane.title, systemImage: pane.symbol, value: pane) {
+              switch pane {
+              case .tracking: TrackingSettings()
+              case .accounts: AccountsSettings()
+              case .app: AppSettings()
+              }
+            }
+            .badge(pane == .accounts ? model.notices.count : 0)
           }
         }
-        .badge(pane == .accounts ? model.notices.count : 0)
       }
     }
     .frame(width: 540)
-    .onChange(of: model.isOnboarding, initial: true) { _, onboarding in
+    .onChange(of: model.isOnboarding) { _, onboarding in
       guard onboarding else { return }
       dismiss()
       openWindow(id: "main")

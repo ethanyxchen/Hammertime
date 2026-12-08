@@ -29,9 +29,6 @@ struct GitHubMaxxerApp: App {
     .defaultLaunchBehavior(model.opensWindowAtLaunch ? .presented : .suppressed)
     .commands {
       CommandGroup(replacing: .newItem) {}
-      CommandGroup(replacing: .appSettings) {
-        SettingsButton().keyboardShortcut(",", modifiers: .command).environment(model)
-      }
       SidebarCommands()
       CommandGroup(after: .sidebar) {
         Divider()
