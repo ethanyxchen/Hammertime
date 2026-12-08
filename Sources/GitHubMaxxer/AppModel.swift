@@ -99,7 +99,7 @@ struct Workspace: Codable, Equatable {
 struct Workspaces: Codable, Equatable {
   var personal = Workspace()
   var organizations: [String: Workspace] = [:]
-  var countsOnly = false
+  var countsOnly = true
   var showsLineChanges = true
 
   subscript(filter: ActivityFilter) -> Workspace? {
