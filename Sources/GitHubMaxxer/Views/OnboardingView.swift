@@ -98,6 +98,7 @@ private struct Counting: View {
         title: "What counts",
         detail: "Hammertime picked the accounts you've merged into recently. Adjust it anytime in Repositories.")
       RepositoriesView(search: "")
+        .scrollContentBackground(.hidden)
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
     }
     .frame(maxWidth: 720)
