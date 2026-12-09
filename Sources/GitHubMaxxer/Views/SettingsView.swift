@@ -6,6 +6,8 @@ import SwiftUI
 enum SettingsPane: Hashable, CaseIterable {
   case tracking, accounts, app
 
+  static let maxHeight: CGFloat = 560
+
   var title: String {
     switch self {
     case .tracking: String(localized: "Tracking")
@@ -91,12 +93,29 @@ struct SettingsView: View {
 }
 
 extension View {
-  fileprivate func settingsPane() -> some View {
-    ScrollView {
-      formStyle(.grouped).scrollDisabled(true)
+  func settingsPane() -> some View {
+    let form = formStyle(.grouped).scrollDisabled(true)
+    return HeightProposal(height: SettingsPane.maxHeight) {
+      ViewThatFits(in: .vertical) {
+        form.fixedSize(horizontal: false, vertical: true)
+        ScrollView { form }
+      }
     }
-    .frame(maxHeight: 560)
-    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+private struct HeightProposal: Layout {
+  let height: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: height))
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews[0].place(
+      at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: height))
   }
 }
 
