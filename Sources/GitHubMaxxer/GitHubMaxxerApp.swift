@@ -95,7 +95,7 @@ private struct MenuBarLabel: View {
       } else {
         Image(nsImage: .mark)
       }
-      Text(model.countsOnly ? "\(today.count)" : "\(today.count)/\(today.target)")
+      Text(model.countsOnly ? "\(model.tally())" : "\(today.count)/\(today.target)")
     }
     .onReceive(NotificationCenter.default.publisher(for: .reopenHammertime)) { _ in
       openWindow(id: "main")
@@ -135,11 +135,11 @@ private struct MenuBarView: View {
       }
       Divider()
     }
-    Section(GoalPeriod.day.title) {
+    Section(model.countsOnly ? model.countWindow.title : GoalPeriod.day.title) {
       ForEach(model.workspaces, id: \.self) { workspace in
         let progress = model.progress(for: .day, filter: workspace)
         if model.countsOnly {
-          Text("\(model.title(for: workspace)): \(pullCount(progress.count))")
+          Text("\(model.title(for: workspace)): \(pullCount(model.tally(for: workspace)))")
         } else {
           Text("\(model.title(for: workspace)): \(progress.count) / \(progress.target) PRs")
         }

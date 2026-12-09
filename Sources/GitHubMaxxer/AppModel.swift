@@ -95,6 +95,7 @@ struct Workspaces: Codable, Equatable {
   var organizations: [String: Workspace] = [:]
   var countsOnly = true
   var showsLineChanges = true
+  var countWindow = CountWindow.today
 
   subscript(filter: ActivityFilter) -> Workspace? {
     get {
@@ -130,6 +131,8 @@ extension Workspaces {
     countsOnly = try container.decodeIfPresent(Bool.self, forKey: .countsOnly) ?? false
     showsLineChanges =
       try container.decodeIfPresent(Bool.self, forKey: .showsLineChanges) ?? true
+    countWindow =
+      try container.decodeIfPresent(CountWindow.self, forKey: .countWindow) ?? .today
   }
 }
 
@@ -180,6 +183,7 @@ extension String: Mergeable {}
 extension Array: Mergeable where Element: Equatable {}
 extension Goals: Mergeable {}
 extension Swatch: Mergeable {}
+extension CountWindow: Mergeable {}
 extension RepositoryScope: Mergeable {}
 
 extension Dictionary: Mergeable where Value: Mergeable {
@@ -208,7 +212,8 @@ extension Workspaces: Mergeable {
       organizations: organizations.merging(remote.organizations, since: base.organizations),
       countsOnly: countsOnly.merging(remote.countsOnly, since: base.countsOnly),
       showsLineChanges: showsLineChanges.merging(
-        remote.showsLineChanges, since: base.showsLineChanges))
+        remote.showsLineChanges, since: base.showsLineChanges),
+      countWindow: countWindow.merging(remote.countWindow, since: base.countWindow))
   }
 }
 
@@ -434,6 +439,19 @@ final class AppModel {
   func setShowsLineChanges(_ showsLineChanges: Bool) {
     workspaceSettings.showsLineChanges = showsLineChanges
     persist()
+  }
+
+  var countWindow: CountWindow { workspaceSettings.countWindow }
+
+  func setCountWindow(_ countWindow: CountWindow) {
+    workspaceSettings.countWindow = countWindow
+    persist()
+  }
+
+  func tally(for filter: ActivityFilter = .all) -> Int {
+    countWindow.pullRequests(
+      in: filter.pullRequests(in: merged, personalLogins: personalLogins), now: now
+    ).count
   }
 
   func setSyncsSettings(_ syncsSettings: Bool) {

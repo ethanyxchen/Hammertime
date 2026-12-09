@@ -245,6 +245,45 @@ struct ActivityTests {
     #expect(!interval.contains(now.addingTimeInterval(1)))
   }
 
+  @Test func countWindowsCountLocalCalendarDaysUpToNow() {
+    let now = date("2026-09-30T12:00:00Z")
+    let pulls = [
+      pull("august", "2026-08-31T22:59:59Z"),
+      pull("first", "2026-08-31T23:00:00Z"),
+      pull("yesterday", "2026-09-29T12:00:00Z"),
+      pull("today", "2026-09-30T08:00:00Z"),
+      pull("future", "2026-09-30T13:00:00Z"),
+    ]
+    func ids(_ window: CountWindow) -> [String] {
+      window.pullRequests(in: pulls, now: now, calendar: calendar).map(\.id)
+    }
+    #expect(ids(.today) == ["today"])
+    #expect(ids(.lastDays(2)) == ["yesterday", "today"])
+    #expect(ids(.lastDays(31)) == ["august", "first", "yesterday", "today"])
+    #expect(ids(.month) == ["first", "yesterday", "today"])
+  }
+
+  @Test func countWindowDaysStayWithinHistory() {
+    #expect(CountWindow.days(0) == .today)
+    #expect(CountWindow.days(500) == .lastDays(Activity.historyDays))
+    #expect(CountWindow.days(30).title == "Last 30 days")
+    #expect(CountWindow.today.title == "Today")
+  }
+
+  @Test func countWindowDecodesAnyStoredValueSafely() throws {
+    func decode(_ json: String) throws -> CountWindow {
+      try JSONDecoder().decode(CountWindow.self, from: Data(json.utf8))
+    }
+    for window in [CountWindow.today, .lastDays(30), .month] {
+      #expect(try decode(String(decoding: JSONEncoder().encode(window), as: UTF8.self)) == window)
+    }
+    #expect(try decode("0") == .today)
+    #expect(try decode("-5") == .today)
+    #expect(try decode("200") == .lastDays(Activity.historyDays))
+    #expect(try decode(#""week""#) == .today)
+    #expect(try decode(#"{"lastDays":{"_0":3}}"#) == .today)
+  }
+
   @Test func paceCountsElapsedWorkdays() {
     let friday = date("2026-10-02T12:00:00Z")
     let wednesday = date("2026-09-30T12:00:00Z")

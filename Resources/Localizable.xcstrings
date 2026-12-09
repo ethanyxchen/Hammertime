@@ -293,6 +293,9 @@
     "Couldn't disconnect %@" : {
 
     },
+    "Count" : {
+
+    },
     "Count %@" : {
 
     },
@@ -305,7 +308,13 @@
     "Credentials stay in Keychain." : {
 
     },
+    "Custom" : {
+
+    },
     "Daily targets" : {
+
+    },
+    "Days" : {
 
     },
     "Disconnect" : {
@@ -408,6 +417,12 @@
 
     },
     "Keychain could not access this connection (%d). Unlock your Mac or reconnect the account." : {
+
+    },
+    "Last" : {
+
+    },
+    "Last %lld days" : {
 
     },
     "Last %lld days: %@ merged" : {
@@ -725,6 +740,12 @@
 
     },
     "^[%lld repository](inflect: true)" : {
+
+    },
+    "day" : {
+
+    },
+    "days" : {
 
     },
     "you · %@" : {

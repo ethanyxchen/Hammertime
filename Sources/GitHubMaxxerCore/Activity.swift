@@ -53,6 +53,57 @@ public enum GoalPeriod: String, CaseIterable, Codable, Sendable, Identifiable {
   }
 }
 
+public enum CountWindow: Codable, Hashable, Sendable {
+  case lastDays(Int)
+  case month
+
+  public static let today = Self.lastDays(1)
+  public static let dayRange = 1...Activity.historyDays
+
+  public static func days(_ days: Int) -> Self { .lastDays(days.clamped(to: dayRange)) }
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    if let days = try? container.decode(Int.self) {
+      self = .days(days)
+    } else {
+      self = (try? container.decode(String.self)) == "month" ? .month : .today
+    }
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    switch self {
+    case .lastDays(let days): try container.encode(days)
+    case .month: try container.encode("month")
+    }
+  }
+
+  public var title: String {
+    switch self {
+    case .lastDays(1): String(localized: "Today")
+    case .lastDays(let days): String(localized: "Last \(days) days")
+    case .month: GoalPeriod.month.title
+    }
+  }
+
+  public func interval(endingAt now: Date, calendar: Calendar = .current) -> DateInterval {
+    switch self {
+    case .lastDays(let days): Activity.interval(lastDays: days, endingAt: now, calendar: calendar)
+    case .month:
+      DateInterval(
+        start: GoalPeriod.month.interval(containing: now, calendar: calendar).start, end: now)
+    }
+  }
+
+  public func pullRequests(
+    in pullRequests: [MergedPullRequest], now: Date, calendar: Calendar = .current
+  ) -> [MergedPullRequest] {
+    let interval = interval(endingAt: now, calendar: calendar)
+    return pullRequests.filter { interval.contains($0.mergedAt) }
+  }
+}
+
 public struct Goals: Codable, Sendable, Equatable {
   public static let dailyRange = 0...10_000
   public let daily: Int
@@ -164,8 +215,13 @@ public enum Activity {
   public static func historyInterval(endingAt now: Date, calendar: Calendar = .current)
     -> DateInterval
   {
-    let start = calendar.startOfDay(
-      for: calendar.date(byAdding: .day, value: 1 - historyDays, to: now)!)
+    interval(lastDays: historyDays, endingAt: now, calendar: calendar)
+  }
+
+  public static func interval(
+    lastDays days: Int, endingAt now: Date, calendar: Calendar = .current
+  ) -> DateInterval {
+    let start = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1 - days, to: now)!)
     return DateInterval(start: start, end: now)
   }
 

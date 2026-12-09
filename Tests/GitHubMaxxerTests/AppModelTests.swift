@@ -404,6 +404,30 @@ struct AppModelTests {
     #expect(!model.isReached(.day, in: pulls, filter: .personal))
   }
 
+  @Test func tallyFollowsTheCountWindow() {
+    let model = AppModel(preview: true)
+    #expect(model.tally() == model.progress(for: .day).count)
+    model.setCountWindow(.lastDays(30))
+    let interval = Activity.interval(lastDays: 30, endingAt: model.now)
+    #expect(model.tally() == model.pullRequests.count { interval.contains($0.mergedAt) })
+    #expect(model.tally() > model.progress(for: .day).count)
+    model.setCountWindow(.days(500))
+    #expect(model.countWindow == .lastDays(Activity.historyDays))
+    #expect(model.tally() == model.pullRequests.count)
+  }
+
+  @Test func countWindowSyncsAndDefaultsToToday() async throws {
+    #expect(Workspaces().countWindow == .today)
+    let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let (model, _, token) = try syncingModel(in: directory)
+
+    model.setCountWindow(.month)
+    await model.syncSettings()
+
+    #expect(GistProtocol.settings(for: token)?.workspaces.countWindow == .month)
+  }
+
   @Test func hidingLineChangesSyncs() async throws {
     let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -429,6 +453,7 @@ struct AppModelTests {
       from: Data(#"{"personal":{"goals":{"daily":2},"colour":"plum"},"organizations":{}}"#.utf8))
     #expect(!older.countsOnly)
     #expect(older.showsLineChanges)
+    #expect(older.countWindow == .today)
     #expect(older.personal.goals == Goals(daily: 2))
   }
 

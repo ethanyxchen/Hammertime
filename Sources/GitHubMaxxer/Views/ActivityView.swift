@@ -72,19 +72,20 @@ struct ActivityView: View {
     let days = Heatmap.visible(Activity.days(Activity.historyDays, of: pulls, endingAt: model.now))
     let best = days.busiest
     return TallyLayout {
-      dayTally(String(localized: "Today"), days.last)
+      countTally(
+        model.countWindow.title, model.countWindow.pullRequests(in: pulls, now: model.now))
       HStack { Divider() }
-      dayTally(
+      countTally(
         best.map { String(localized: "Most productive · \(dayLabel($0.date))") }
-          ?? String(localized: "Most productive"), best)
+          ?? String(localized: "Most productive"), best?.pullRequests ?? [])
       HStack { Divider() }
       Heatmap(days: days, hammerDay: best)
     }
   }
 
-  private func dayTally(_ title: String, _ day: ActivityDay?) -> some View {
-    let count = day?.count ?? 0
-    let split = day.map { self.split($0.pullRequests) } ?? []
+  private func countTally(_ title: String, _ pulls: [MergedPullRequest]) -> some View {
+    let count = pulls.count
+    let split = self.split(pulls)
     return tallyColumn(title) {
       HStack(alignment: .lastTextBaseline, spacing: Spacing.medium) {
         Text(padded(count)).font(.counter).fixedSize()

@@ -118,10 +118,59 @@ private struct TrackingSettings: View {
         Toggle(
           "Use targets",
           isOn: Binding(get: { !model.countsOnly }, set: { model.setCountsOnly(!$0) }))
-        if !model.countsOnly { TargetRows() }
+        if model.countsOnly { CountWindowRows() } else { TargetRows() }
       }
     }
     .settingsPane()
+  }
+}
+
+private struct CountWindowRows: View {
+  private enum Choice { case today, lastDays, month }
+
+  @Environment(AppModel.self) private var model
+  @State private var choosesDays = false
+  @State private var customDays = 30
+
+  private var choice: Choice {
+    switch model.countWindow {
+    case .month: .month
+    case .lastDays(let days): choosesDays || days > 1 ? .lastDays : .today
+    }
+  }
+
+  var body: some View {
+    Picker(
+      "Count",
+      selection: Binding(
+        get: { choice },
+        set: { choice in
+          choosesDays = choice == .lastDays
+          switch choice {
+          case .today: model.setCountWindow(.today)
+          case .lastDays: model.setCountWindow(.days(customDays))
+          case .month: model.setCountWindow(.month)
+          }
+        })
+    ) {
+      Text(CountWindow.today.title).tag(Choice.today)
+      Text("Custom").tag(Choice.lastDays)
+      Text(CountWindow.month.title).tag(Choice.month)
+    }
+    .onChange(of: model.countWindow, initial: true) { _, window in
+      if case .lastDays(let days) = window, days > 1 { customDays = days }
+    }
+    if choice == .lastDays, case .lastDays(let days) = model.countWindow {
+      LabeledContent("Last") {
+        HStack(spacing: Spacing.xSmall) {
+          NumberStepper("Days", value: days, in: CountWindow.dayRange) { days in
+            guard choice == .lastDays else { return }
+            model.setCountWindow(.days(days))
+          }
+          Text(days == 1 ? "day" : "days").foregroundStyle(.secondary)
+        }
+      }
+    }
   }
 }
 
@@ -279,31 +328,14 @@ struct TargetRows: View {
 private struct TargetRow: View {
   @Environment(AppModel.self) private var model
   let workspace: ActivityFilter
-  @State private var text = ""
-  @FocusState private var isFocused: Bool
-
-  private var daily: Int { model.goals(for: workspace).daily }
 
   var body: some View {
     let title = model.title(for: workspace)
     LabeledContent {
       HStack(spacing: Spacing.xSmall) {
-        TextField("\(title) daily target", text: $text)
-          .labelsHidden().textFieldStyle(.roundedBorder)
-          .multilineTextAlignment(.trailing).monospacedDigit().frame(width: 56)
-          .focused($isFocused)
-          .onSubmit(commit)
-          .onChange(of: isFocused) { _, focused in
-            if !focused { commit() }
-          }
-          .onChange(of: daily, initial: true) { text = String(daily) }
-          .onDisappear(perform: commit)
-        Stepper(
-          "\(title) daily target",
-          value: Binding(get: { daily }, set: { model.setDailyGoal($0, for: workspace) }),
-          in: Goals.dailyRange
-        )
-        .labelsHidden()
+        NumberStepper(
+          "\(title) daily target", value: model.goals(for: workspace).daily, in: Goals.dailyRange
+        ) { model.setDailyGoal($0, for: workspace) }
         Text("PRs").foregroundStyle(.secondary)
       }
     } label: {
@@ -313,13 +345,6 @@ private struct TargetRow: View {
         ColourChip(model.colour(for: workspace)?.color ?? .primary)
       }
     }
-  }
-
-  private func commit() {
-    if let value = Int(text.trimmingCharacters(in: .whitespaces)), value != daily {
-      model.setDailyGoal(value, for: workspace)
-    }
-    text = String(daily)
   }
 }
 
