@@ -30,10 +30,8 @@ struct SettingsPaneTests {
     controller.sizingOptions = .preferredContentSize
     let window = NSWindow(contentViewController: controller)
     window.layoutIfNeeded()
-    RunLoop.main.run(until: .now + 0.2)
     window.setContentSize(controller.preferredContentSize)
     window.layoutIfNeeded()
-    RunLoop.main.run(until: .now + 0.2)
     return controller.view
   }
 
