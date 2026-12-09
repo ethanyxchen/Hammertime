@@ -15,3 +15,4 @@ Connection sheets opened from Settings attach to the Settings window. Sheets for
 - Settings get the system's window, toolbar, tab and form appearance, keyboard navigation and window restoration for free.
 - The main window no longer disables itself while Settings are open.
 - `SettingsSection`, `SettingsToggle`, `SettingsRowStyle` and `PaneRow` are gone.
+- Each pane hugs its form up to 560 points and scrolls beyond that, with the scroll indicator hidden. An always-visible scroller narrows the form, which changes its height by a fraction of a point; while the window resizes to a pane that fits, that flips the scroller on and off, and the pane lays out forever and its text fields refuse focus.

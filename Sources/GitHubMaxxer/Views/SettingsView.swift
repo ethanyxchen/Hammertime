@@ -95,6 +95,7 @@ extension View {
     ScrollView {
       formStyle(.grouped).scrollDisabled(true)
     }
+    .scrollIndicators(.never)
     .frame(maxHeight: 560)
     .fixedSize(horizontal: false, vertical: true)
   }
