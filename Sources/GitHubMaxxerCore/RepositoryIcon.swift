@@ -15,9 +15,14 @@ public struct RepositoryFile: Decodable, Sendable, Equatable {
 public enum RepositoryIcon {
   private static let excluded: Set<Substring> = [
     "node_modules", "vendor", "third_party", "pods", "carthage", ".build", "dist",
-    "deriveddata", "test", "tests", "fixtures", "example", "examples",
+    "deriveddata", "test", "tests", "fixtures", "example", "examples", "template", "templates",
+    "coverage",
   ]
-  private static let icons: Set<Substring> = ["icon.png", "icon.webp", "appicon.png"]
+  private static let named: [Substring: Int] = [
+    "favicon.svg": 1, "favicon.png": 2, "favicon.ico": 2,
+    "icon.png": 4, "icon.webp": 4, "appicon.png": 4,
+    "apple-touch-icon.png": 5,
+  ]
 
   public static func best(among files: [RepositoryFile]) -> RepositoryFile? {
     files.compactMap { file in
@@ -34,10 +39,8 @@ public enum RepositoryIcon {
     }
     if file.hasSuffix(".icns") { return 0 }
     if components.dropLast().last?.hasSuffix(".appiconset") == true, file.hasSuffix(".png") {
-      return 1
+      return 3
     }
-    if icons.contains(file) { return 2 }
-    if file == "apple-touch-icon.png" { return 3 }
-    return nil
+    return named[file]
   }
 }
