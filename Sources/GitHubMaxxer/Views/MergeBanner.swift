@@ -179,6 +179,7 @@ private struct BannerCard: View {
       )
       .resizable()
       .frame(width: 34, height: 34)
+      .clipShape(.rect(cornerRadius: Radius.large, style: .continuous))
       .overlay(alignment: .bottomTrailing) {
         MergedBadge(landing: landing).offset(x: Spacing.xSmall, y: Spacing.xSmall)
       }
