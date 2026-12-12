@@ -25,6 +25,17 @@ struct RepositoryIconTests {
     #expect(RepositoryIcon.best(among: files)?.path == "apps/marketing/src/assets/icon.webp")
   }
 
+  @Test func prefersTheTransparentFaviconOverOpaqueMobileIcons() {
+    let files = [
+      "apps/mobile/assets/icon.png",
+      "apps/mobile/ios/App/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png",
+      "apps/web/public/apple-touch-icon.png",
+      "apps/web/public/favicon.ico",
+      "apps/web/public/favicon.svg",
+    ].map { RepositoryFile(path: $0) }
+    #expect(RepositoryIcon.best(among: files)?.path == "apps/web/public/favicon.svg")
+  }
+
   @Test func picksTheLargestImageOfAnXcodeIconSet() {
     let files = [
       RepositoryFile(path: "App/Assets.xcassets/AppIcon.appiconset/icon_16x16.png", size: 600),
