@@ -163,6 +163,7 @@ enum GitHubCLI {
     process.standardOutput = FileHandle.nullDevice
     process.standardError = errors
     let log = OSAllocatedUnfairLock(initialState: "")
+    let shown = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
     errors.fileHandleForReading.readabilityHandler = { handle in
       let chunk = String(decoding: handle.availableData, as: UTF8.self)
       let (before, after) = log.withLock {
@@ -170,8 +171,8 @@ enum GitHubCLI {
         $0 += chunk
         return (before, $0)
       }
-      guard let shown = deviceCode(in: after), deviceCode(in: before) == nil else { return }
-      Task { @MainActor in code(shown) }
+      guard let found = deviceCode(in: after), deviceCode(in: before) == nil else { return }
+      shown.withLock { $0 = Task { @MainActor in code(found) } }
     }
     defer { errors.fileHandleForReading.readabilityHandler = nil }
     let cancelled = OSAllocatedUnfairLock(initialState: false)
@@ -191,6 +192,7 @@ enum GitHubCLI {
         if process.isRunning { process.terminate() }
       }
     }
+    await shown.withLock { $0 }?.value
     try Task.checkCancellation()
     guard status == 0 else {
       errors.fileHandleForReading.readabilityHandler = nil
