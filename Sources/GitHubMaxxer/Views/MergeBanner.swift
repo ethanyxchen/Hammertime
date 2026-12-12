@@ -179,6 +179,7 @@ private struct BannerCard: View {
       )
       .resizable()
       .frame(width: 34, height: 34)
+      .clipShape(.rect(cornerRadius: Radius.large, style: .continuous))
       VStack(alignment: .leading, spacing: Spacing.xxSmall) {
         Text(title).font(.headline)
         HStack(spacing: Spacing.small) {
