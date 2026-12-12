@@ -14,7 +14,7 @@ enum DockIcon {
   static func followWindows() {
     update()
     _ = NotificationCenter.default.addObserver(
-      forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main
+      forName: NSApplication.didUpdateNotification, object: nil, queue: .main
     ) { _ in
       MainActor.assumeIsolated { update() }
     }
@@ -22,7 +22,7 @@ enum DockIcon {
 
   private static func update() {
     let hasWindow = NSApp.windows.contains {
-      $0.isVisible && $0.styleMask.contains(.titled) && !($0 is NSPanel)
+      $0.isVisible && $0.styleMask.contains(.titled)
     }
     let policy: NSApplication.ActivationPolicy = isShown || hasWindow ? .regular : .accessory
     if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
