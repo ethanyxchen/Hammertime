@@ -459,13 +459,15 @@ struct MergedBadge: View {
 private struct BadgeScene: View {
   private static let pop = Spring(duration: 0.35, bounce: 0.5)
   private static let sparkleLife = 0.7
+  private static let opticalCentring: CGFloat = 0.75
   static let duration = Slam.mark + max(pop.settlingDuration, sparkleLife)
   let time: Double
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    Image(systemName: "checkmark")
-      .font(.caption2.weight(.heavy))
+    Image.merge
+      .font(.caption2)
+      .offset(x: Self.opticalCentring)
       .foregroundStyle(.background)
       .padding(Spacing.xSmall)
       .background(Color.merged, in: .circle)
