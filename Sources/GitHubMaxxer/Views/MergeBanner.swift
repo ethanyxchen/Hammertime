@@ -179,6 +179,9 @@ private struct BannerCard: View {
       )
       .resizable()
       .frame(width: 34, height: 34)
+      .overlay(alignment: .bottomTrailing) {
+        MergedBadge(landing: landing).offset(x: Spacing.xSmall, y: Spacing.xSmall)
+      }
       VStack(alignment: .leading, spacing: Spacing.xxSmall) {
         Text(title).font(.headline)
         HStack(spacing: Spacing.small) {
@@ -192,8 +195,7 @@ private struct BannerCard: View {
         }
       }
       .lineLimit(1)
-      Spacer(minLength: Spacing.small)
-      MergedStamp(landing: landing).frame(height: 24)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(.horizontal, Spacing.medium)
     .frame(width: MergeBanner.card.width, height: MergeBanner.card.height)
