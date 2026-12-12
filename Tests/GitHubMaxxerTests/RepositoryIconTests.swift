@@ -36,6 +36,23 @@ struct RepositoryIconTests {
     #expect(RepositoryIcon.best(among: files)?.path == "apps/web/public/favicon.svg")
   }
 
+  @Test func prefersTheDesktopIconOverTheFavicon() {
+    let files = [
+      "apps/desktop/build/icon.icns",
+      "apps/web/public/favicon.svg",
+    ].map { RepositoryFile(path: $0) }
+    #expect(RepositoryIcon.best(among: files)?.path == "apps/desktop/build/icon.icns")
+  }
+
+  @Test func ignoresFaviconsOfTemplatesAndCoverageReports() {
+    let files = [
+      "assets/icon.png",
+      "coverage/lcov-report/favicon.png",
+      "packages/create-app/templates/default/app/favicon.ico",
+    ].map { RepositoryFile(path: $0) }
+    #expect(RepositoryIcon.best(among: files)?.path == "assets/icon.png")
+  }
+
   @Test func picksTheLargestImageOfAnXcodeIconSet() {
     let files = [
       RepositoryFile(path: "App/Assets.xcassets/AppIcon.appiconset/icon_16x16.png", size: 600),

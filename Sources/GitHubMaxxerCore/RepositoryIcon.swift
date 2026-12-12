@@ -15,7 +15,8 @@ public struct RepositoryFile: Decodable, Sendable, Equatable {
 public enum RepositoryIcon {
   private static let excluded: Set<Substring> = [
     "node_modules", "vendor", "third_party", "pods", "carthage", ".build", "dist",
-    "deriveddata", "test", "tests", "fixtures", "example", "examples",
+    "deriveddata", "test", "tests", "fixtures", "example", "examples", "template", "templates",
+    "coverage",
   ]
   private static let named: [Substring: Int] = [
     "favicon.svg": 1, "favicon.png": 2, "favicon.ico": 2,
