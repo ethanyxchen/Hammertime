@@ -464,8 +464,8 @@ private struct BadgeScene: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    Image(systemName: "checkmark")
-      .font(.caption2.weight(.heavy))
+    Image.merge
+      .font(.caption2)
       .foregroundStyle(.background)
       .padding(Spacing.xSmall)
       .background(Color.merged, in: .circle)

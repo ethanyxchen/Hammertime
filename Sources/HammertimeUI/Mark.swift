@@ -1,10 +1,6 @@
 import AppKit
 import SwiftUI
 
-extension Image {
-  public static let mark = Image("Mark", bundle: .module)
-}
-
 extension NSImage {
   private static let menuBarSize = NSSize(width: 18, height: 18)
   private static let menuBarGlyph = NSRect(x: 0.4, y: 2.4, width: 17.2, height: 15.6)
