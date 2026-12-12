@@ -10,6 +10,7 @@ enum Slam {
   static let release = impact + hold
   static let shatter = release + 0.36
   static let reveal = Landing.celebration
+  static let mark = 0.5
   static let impactHeight = 0.55
 
   static func seed(_ slam: Date?) -> Int {
@@ -458,7 +459,7 @@ struct MergedBadge: View {
 private struct BadgeScene: View {
   private static let pop = Spring(duration: 0.35, bounce: 0.5)
   private static let sparkleLife = 0.7
-  static let duration = StampScene.sweepStart + max(pop.settlingDuration, sparkleLife)
+  static let duration = Slam.mark + max(pop.settlingDuration, sparkleLife)
   let time: Double
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -480,10 +481,10 @@ private struct BadgeScene: View {
       }
   }
 
-  private var elapsed: Double { time - StampScene.sweepStart }
+  private var elapsed: Double { time - Slam.mark }
 
   private var scale: Double {
-    guard !reduceMotion, elapsed > 0 else { return 1 }
+    guard !reduceMotion, elapsed > 0, elapsed < Self.pop.settlingDuration else { return 1 }
     return Self.pop.value(target: 1.0, time: elapsed)
   }
 
@@ -502,26 +503,21 @@ private struct BadgeScene: View {
       let angle = (Double(sparkle) + noise(sparkle, 10) * 0.6) / Double(count) * 2 * .pi
       let distance = 8 + (6 + 6 * noise(sparkle, 11)) * drift
       let radius = (1.5 + 1.5 * noise(sparkle, 12)) * (1 - age)
-      let point = center.offsetBy(cos(angle) * distance, sin(angle) * distance)
-      context.fill(
-        Sparkle().path(
-          in: CGRect(
-            x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)),
-        with: .color(Color.merged.opacity(1 - age)))
+      context.fillSparkle(
+        at: center.offsetBy(cos(angle) * distance, sin(angle) * distance), radius: radius, age: age)
     }
   }
 }
 
 private struct StampScene: View {
-  static let sweepStart = 0.5
   private static let sweepDuration = 0.45
   private static let sparkleLife = 0.8
-  static let duration = sweepStart + sweepDuration + sparkleLife
+  static let duration = Slam.mark + sweepDuration + sparkleLife
   let time: Double
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let time = time - Self.sweepStart
+    let time = time - Slam.mark
     let revealed = min(max(time / Self.sweepDuration, 0), 1)
     HStack(spacing: Spacing.xSmall) {
       Image(systemName: "checkmark")
@@ -555,10 +551,7 @@ private struct StampScene: View {
       let y =
         size.height / 2 + (noise(sparkle, 7) - 0.5) * 10 + (8 + 14 * noise(sparkle, 8)) * drift
       let radius = (2 + 2.5 * noise(sparkle, 9)) * (1 - age)
-      context.fill(
-        Sparkle().path(
-          in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
-        with: .color(Color.merged.opacity(1 - age)))
+      context.fillSparkle(at: CGPoint(x: x, y: y), radius: radius, age: age)
     }
   }
 }
@@ -602,6 +595,16 @@ private struct Sparkle: Shape {
 func noise(_ index: Int, _ salt: Int) -> Double {
   let value = sin(Double(index) * 12.9898 + Double(salt) * 78.233) * 43_758.5453
   return value - floor(value)
+}
+
+extension GraphicsContext {
+  fileprivate func fillSparkle(at center: CGPoint, radius: Double, age: Double) {
+    fill(
+      Sparkle().path(
+        in: CGRect(
+          x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+      with: .color(Color.merged.opacity(1 - age)))
+  }
 }
 
 extension CGPoint {
